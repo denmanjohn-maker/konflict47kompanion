@@ -1,0 +1,128 @@
+using Kompanion.Core.Catalog;
+using Kompanion.Core.Play;
+using Kompanion.Core.Reminders;
+
+namespace Kompanion.Tests;
+
+/// <summary>Uses the reminders that ship with the app and invented units.</summary>
+public class ReminderTests
+{
+    private static readonly ReminderEngine Engine = ReminderEngine.Load();
+
+    private static Unit Squad(string[]? rules = null, RiftUnit? rift = null, string category = "Infantry", string type = "Basic Infantry", HeroStatistics? hero = null) => new(
+        "squad", "Squad", 20, category, null, type, null, null, ["Rifle"], [],
+        [new Movement("Whilst Fast", "8\"", "16\""), new Movement("Otherwise", "6\"", "12\"")],
+        [new Profile("Inexperienced", 10, "3+", 8), new Profile("Veteran", 20, "5+", 10)],
+        (rules ?? []).Select(r => new SpecialRule(r, false)).ToList(), hero, rift, [], [], null, null);
+
+    private static RiftUnit Rift(string? weapon = null, params string[] enhancements) => new(null, 1, weapon, enhancements, "Gain Fast", "Lose Fast");
+
+    private static IReadOnlyList<Reminder> At(
+        Moment moment, Unit? unit = null, int pins = 0, RiftDie[]? dice = null, string army = "axis", string quality = "Veteran", int turn = 1) =>
+        Engine.Evaluate(new ReminderContext(army, turn, moment, unit,
+            unit is null ? null : new GameUnit(Guid.NewGuid(), unit.Id, 1, quality, null, pins, dice ?? [], false)));
+
+    private static IEnumerable<string> Titles(IEnumerable<Reminder> reminders) => reminders.Select(r => r.Title);
+
+    [Fact]
+    public void Content_is_complete_and_sourced()
+    {
+        Assert.NotEmpty(Engine.Rules);
+        Assert.Equal(Engine.Rules.Count, Engine.Rules.Select(r => r.Id).Distinct().Count());
+        Assert.All(Engine.Rules, r =>
+        {
+            Assert.NotEmpty(r.At);
+            Assert.False(string.IsNullOrWhiteSpace(r.Title) || string.IsNullOrWhiteSpace(r.Text));
+            // Only an army list reminder about a unit can leave the page to the unit.
+            Assert.True(r.Source.Page is not null || r is { Source.Doc: SourceDocumentKind.ArmyList, When: not null }, r.Id);
+        });
+    }
+
+    [Fact]
+    public void Pinned_unit_is_told_its_order_test_first()
+    {
+        var reminders = At(Moment.BeforeOrder, Squad(), pins: 3);
+
+        Assert.Equal("Order Test", reminders[0].Title);
+        Assert.Contains("7 or less", reminders[0].Text);
+        Assert.Contains("Is an officer close?", Titles(reminders));
+        Assert.DoesNotContain("Order Test", Titles(At(Moment.BeforeOrder, Squad())));
+    }
+
+    [Theory]
+    [InlineData(null, 8, 2, "Veteran")]
+    [InlineData(Order.Rally, 10, 2, "Veteran")]
+    [InlineData(Order.Run, 5, 3, "Inexperienced")]
+    [InlineData(Order.Run, 0, 12, "Veteran")]
+    [InlineData(Order.Run, null, 0, "Veteran")]
+    public void Order_test_target(Order? order, int? expected, int pins, string quality) =>
+        Assert.Equal(expected, ReminderEngine.OrderTest(Squad(), new GameUnit(Guid.Empty, "squad", 1, quality, null, pins, [], false), order));
+
+    [Fact]
+    public void Resourceful_ignores_pins_in_order_tests() =>
+        Assert.Equal(10, ReminderEngine.OrderTest(Squad(["Resourceful"]), new GameUnit(Guid.Empty, "squad", 1, "Veteran", null, 4, [], false), Order.Run));
+
+    [Fact]
+    public void Moving_penalty_is_left_out_for_units_that_ignore_it()
+    {
+        Assert.Contains("Firing on an Advance.", At(Moment.Advance, Squad()).Select(r => r.Text));
+        var automaton = At(Moment.Advance, Squad(["Computational Systems"]), army: "british-commonwealth");
+        Assert.DoesNotContain("Firing on an Advance.", automaton.Select(r => r.Text));
+        Assert.Contains("Computational Systems", Titles(automaton));
+    }
+
+    [Fact]
+    public void Enhancement_needs_a_die_to_exhaust()
+    {
+        var fireflies = Squad(rift: Rift(null, "Regroup in Hell!"));
+
+        Assert.Contains("Regroup in Hell!", Titles(At(Moment.Run, fireflies, dice: [RiftDie.Active])));
+        Assert.DoesNotContain("Regroup in Hell!", Titles(At(Moment.Run, fireflies, dice: [RiftDie.Exhausted])));
+        Assert.Contains("No Rift Die", Titles(At(Moment.BeforeOrder, fireflies, dice: [RiftDie.InBag])));
+    }
+
+    [Fact]
+    public void Rift_weapon_overload_needs_a_surging_die()
+    {
+        var gunner = Squad(rift: Rift("1 Tesla Arc Weapon"));
+
+        Assert.DoesNotContain("Tesla Arc overload", Titles(At(Moment.Fire, gunner, dice: [RiftDie.Active])));
+        Assert.Contains("Tesla Arc overload", Titles(At(Moment.Fire, gunner, dice: [RiftDie.Surging])));
+    }
+
+    [Fact]
+    public void Surging_and_exhausted_effects_come_from_the_unit()
+    {
+        var unit = Squad(rift: Rift());
+
+        Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Surging]), r => r is { Title: "Surging", Text: "Gain Fast.", Source: "Army list, page 20" });
+        Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Exhausted]), r => r is { Title: "Exhausted", Text: "Lose Fast." });
+        Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Active]), r => r.Title == "Exhausted" && r.Text.Contains("check the rulebook"));
+    }
+
+    [Fact]
+    public void Rule_names_match_with_a_number_but_not_by_accident()
+    {
+        Assert.Contains("Deadly", Titles(At(Moment.CloseQuarters, Squad(["Deadly (3)"]))));
+        Assert.DoesNotContain("Deadly", Titles(At(Moment.CloseQuarters, Squad(["Deadlyish"]))));
+    }
+
+    [Fact]
+    public void Army_rules_only_appear_for_their_army()
+    {
+        Assert.Contains("Harmonic Resonance", Titles(At(Moment.TurnStart, army: "soviet")));
+        Assert.DoesNotContain("Harmonic Resonance", Titles(At(Moment.TurnStart)));
+        Assert.Contains("Our Salvation", Titles(At(Moment.TurnEnd)));
+    }
+
+    [Fact]
+    public void Turn_six_asks_whether_the_game_ends()
+    {
+        Assert.Contains("Does the game end?", Titles(At(Moment.TurnEnd, turn: 6)));
+        Assert.DoesNotContain("Does the game end?", Titles(At(Moment.TurnEnd, turn: 5)));
+    }
+
+    [Fact]
+    public void Names_rules_it_cannot_explain() =>
+        Assert.Equal(["Fanatics"], Engine.NotCovered(Squad(["Fanatics", "Flight", "Deadly (2)"])));
+}

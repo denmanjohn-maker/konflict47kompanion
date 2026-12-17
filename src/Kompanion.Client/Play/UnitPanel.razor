@@ -1,0 +1,164 @@
+@using Kompanion.Core.Play
+@using Kompanion.Core.Reminders
+@inject ReminderEngine Engine
+
+<h2 class="h4">@Name</h2>
+<p class="text-body-secondary mb-3">
+    @State.Quality, damage value @Profile?.DamageValue, morale @Profile?.MoraleValue.
+    <a href="units/@ArmyListId/@Unit.Id">All its details</a>
+</p>
+
+<div class="unit-state">
+    <div class="stepper" role="group" aria-label="Pin Markers">
+        <span>Pins</span>
+        <button type="button" class="btn btn-outline-light" aria-label="Remove a Pin Marker" disabled="@(State.Pins == 0)" @onclick="() => Change(State.WithPins(State.Pins - 1))">−</button>
+        <output>@State.Pins</output>
+        <button type="button" class="btn btn-outline-light" aria-label="Add a Pin Marker" @onclick="() => Change(State.WithPins(State.Pins + 1))">+</button>
+    </div>
+    @if (Unit.Rift is not null)
+    {
+        @for (var i = 0; i < State.RiftDice.Count; i++)
+        {
+            var index = i;
+            <label class="die">
+                Rift Die @(State.RiftDice.Count > 1 ? index + 1 : "")
+                <select class="form-select" value="@State.RiftDice[index]" @onchange="e => Change(State.SetDie(index, Enum.Parse<RiftDie>((string)e.Value!)))">
+                    <option value="@RiftDie.Active">Active</option>
+                    <option value="@RiftDie.Surging">Surging</option>
+                    <option value="@RiftDie.Exhausted">Exhausted</option>
+                    <option value="@RiftDie.InBag">In the bag</option>
+                </select>
+            </label>
+        }
+        <button type="button" class="btn btn-outline-light" @onclick="() => Change(State with { RiftDice = [.. State.RiftDice, RiftDie.Active] })">Add Rift Die</button>
+        @if (State.RiftDice.Count > 1)
+        {
+            <button type="button" class="btn btn-outline-light" @onclick="() => Change(State with { RiftDice = State.RiftDice.SkipLast(1).ToList() })">Remove Rift Die</button>
+        }
+    }
+</div>
+
+@if (testing is { } order)
+{
+    <div class="panel" role="alert">
+        <p class="mb-2">
+            <strong>Order Test for @order.</strong>
+            Roll @ReminderEngine.OrderTest(Unit, State, order) or less on 2D6. A nearby officer raises that number.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-accent" @onclick="() => FinishTest(true)">Passed</button>
+            <button type="button" class="btn btn-outline-light" @onclick="() => FinishTest(false)">Failed</button>
+            <button type="button" class="btn btn-outline-light" @onclick="() => testing = null">Cancel</button>
+        </div>
+    </div>
+}
+else if (State.Order is { } given)
+{
+    <p class="d-flex flex-wrap align-items-center gap-3 mb-0">
+        <span>Order: <strong>@given</strong></span>
+        <button type="button" class="btn btn-outline-light" @onclick="() => Change(State with { Order = null }, Moment.BeforeOrder)">Put the die back</button>
+        @if (given == Order.Ambush)
+        {
+            <button type="button" class="btn btn-outline-light" @onclick="() => Change(State.Give(Order.Fire), Moment.Fire)">Spring the ambush</button>
+        }
+    </p>
+}
+else
+{
+    <div class="orders" role="group" aria-label="Give an order">
+        @foreach (var option in Enum.GetValues<Order>())
+        {
+            <button type="button" class="btn btn-outline-light" @onclick="() => GiveAsync(option)">@option</button>
+        }
+    </div>
+}
+
+<div class="moments" role="group" aria-label="Show reminders for">
+    @foreach (var (option, label) in Moments)
+    {
+        <button type="button" class="nav-link @(moment == option ? "active" : null)" aria-pressed="@(moment == option ? "true" : "false")" @onclick="() => moment = option">@label</button>
+    }
+</div>
+
+<ReminderList Reminders="Engine.Evaluate(new ReminderContext(ArmyListId, Turn, moment, Unit, State))" />
+
+@if (Engine.NotCovered(Unit) is { Count: > 0 } others)
+{
+    <p class="source-note">Also has @string.Join(", ", others). Only the rulebook explains these, so there are no reminders for them yet.</p>
+}
+
+<button type="button" class="btn btn-outline-danger mt-3" @onclick="() => Change(State with { Destroyed = true })">Unit destroyed</button>
+
+@code {
+    private Moment moment = Moment.BeforeOrder;
+    private Order? testing;
+    private Guid shown;
+
+    [Parameter, EditorRequired]
+    public required string ArmyListId { get; set; }
+
+    [Parameter, EditorRequired]
+    public required int Turn { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Name { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Unit Unit { get; set; }
+
+    [Parameter, EditorRequired]
+    public required GameUnit State { get; set; }
+
+    [Parameter]
+    public EventCallback<GameUnit> OnChange { get; set; }
+
+    private Profile? Profile => Unit.Profiles.FirstOrDefault(p => p.Quality == State.Quality);
+
+    protected override void OnParametersSet()
+    {
+        if (shown != State.Id)
+        {
+            shown = State.Id;
+            testing = null;
+            moment = MomentOf(State.Order);
+        }
+        else if (State.Order is null && moment is >= Moment.Fire and <= Moment.Down)
+        {
+            // Undo took the order away.
+            moment = Moment.BeforeOrder;
+        }
+    }
+
+    private static Moment MomentOf(Order? order) => order is { } given ? Enum.Parse<Moment>(given.ToString()) : Moment.BeforeOrder;
+
+    private IEnumerable<(Moment, string)> Moments =>
+    [
+        State.Order is { } given ? (MomentOf(given), given.ToString()) : (Moment.BeforeOrder, "Before its order"),
+        (Moment.UnderFire, "Under fire"),
+        (Moment.CloseQuarters, "Close Quarters"),
+    ];
+
+    private Task Change(GameUnit state, Moment? next = null)
+    {
+        moment = next ?? moment;
+        return OnChange.InvokeAsync(state);
+    }
+
+    private Task GiveAsync(Order order)
+    {
+        if (ReminderEngine.OrderTest(Unit, State, order) is not null)
+        {
+            testing = order;
+            return Task.CompletedTask;
+        }
+
+        return Change(State.Give(order), MomentOf(order));
+    }
+
+    private Task FinishTest(bool passed)
+    {
+        var after = State.Test(testing!.Value, passed);
+        testing = null;
+        return Change(after, MomentOf(after.Order));
+    }
+}

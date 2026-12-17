@@ -1,5 +1,7 @@
 using Kompanion.Client;
 using Kompanion.Client.Accounts;
+using Kompanion.Client.Play;
+using Kompanion.Core.Reminders;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -13,5 +15,7 @@ builder.Services.AddAuthorizationCore(options => options.AddPolicy(AccountState.
 builder.Services.AddScoped<AccountState>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<AccountState>());
 builder.Services.AddScoped<ArmyListStore>();
+builder.Services.AddScoped<GameStore>();
+builder.Services.AddSingleton(_ => ReminderEngine.Load());
 
 await builder.Build().RunAsync();

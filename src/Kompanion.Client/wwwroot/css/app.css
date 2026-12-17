@@ -263,6 +263,189 @@ h1:focus-visible {
     color: var(--bs-secondary-color);
 }
 
+.army-choice,
+.orders,
+.moments,
+.unit-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.play-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.picker-search {
+    max-width: 40rem;
+}
+
+.picker-results {
+    max-height: 24rem;
+    overflow-y: auto;
+    margin-top: 0.5rem;
+}
+
+.play-area {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2.5rem;
+    align-items: start;
+}
+
+.play-units ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.unit-button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.75rem;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--bs-border-color);
+    border-left: 3px solid transparent;
+    color: inherit;
+    text-align: left;
+}
+
+.unit-button.active {
+    background: var(--k47-surface);
+    border-left-color: var(--k47-accent);
+}
+
+.unit-button.destroyed {
+    color: var(--bs-secondary-color);
+}
+
+.unit-button.destroyed > span {
+    text-decoration: line-through;
+}
+
+.unit-facts {
+    grid-row: 2;
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
+}
+
+.unit-order {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+}
+
+.unit-order.waiting {
+    color: var(--k47-accent);
+    font-weight: 600;
+}
+
+.play-back {
+    display: none;
+}
+
+.unit-state {
+    align-items: end;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.stepper .btn {
+    width: 2.75rem;
+}
+
+.stepper output {
+    min-width: 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.die select {
+    width: 9rem;
+}
+
+.orders {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.orders .btn {
+    min-height: 3.25rem;
+    font-size: 1.125rem;
+}
+
+.moments {
+    gap: 0;
+    margin: 1.5rem 0 0.75rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.moments .nav-link {
+    min-height: 3rem;
+    padding: 0 1rem;
+    border-bottom: 3px solid transparent;
+    color: var(--bs-body-color);
+}
+
+.moments .nav-link.active {
+    color: var(--k47-accent);
+    border-bottom-color: var(--k47-accent);
+}
+
+/* The reason the app exists, so it gets the most legible type on the page. */
+.reminders {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 1.0625rem;
+}
+
+.reminders li {
+    display: grid;
+    padding: 0.75rem 0.875rem;
+    border-left: 3px solid var(--bs-border-color);
+    margin-bottom: 0.625rem;
+}
+
+.reminders .important {
+    border-left-color: var(--k47-accent);
+    background: var(--k47-surface);
+}
+
+.reminders small {
+    color: var(--bs-secondary-color);
+}
+
+.keepers label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding-left: 0;
+}
+
+.keepers .form-check-input {
+    float: none;
+    margin: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
 .source-note {
     margin-top: 2.5rem;
     font-size: 0.875rem;
@@ -286,6 +469,26 @@ h1:focus-visible {
 
 #blazor-error-ui a {
     color: inherit;
+}
+
+@media (max-width: 767.98px) {
+    .play-area {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .play-area.has-selection .play-units {
+        display: none;
+    }
+
+    .play-back {
+        display: inline-block;
+        margin-bottom: 1rem;
+    }
+
+    .moments .nav-link {
+        flex: 1;
+        padding: 0 0.25rem;
+    }
 }
 
 @media (max-width: 575.98px) {

@@ -1,6 +1,273 @@
 @page "/play"
+@attribute [Authorize]
+@using Kompanion.Client.Play
+@using Kompanion.Core.Play
+@using Kompanion.Core.Reminders
+@inject ArmyListStore Armies
+@inject GameStore Store
+@inject ReminderEngine Engine
 
 <PageTitle>Play – Konflikt '47 Kompanion</PageTitle>
 
-<h1 class="h2">Play</h1>
-<p>Not built yet. This is where you will track a game and see rule reminders for each unit you activate.</p>
+@if (failed)
+{
+    <h1 class="h2">Play</h1>
+    <p>Your army could not be loaded. Check your connection and try again. Your game is still saved.</p>
+    <button type="button" class="btn btn-outline-light" @onclick="LoadAsync">Try again</button>
+}
+else if (summaries is null)
+{
+    <p role="status">Loading…</p>
+}
+else if (Game is null || army is null)
+{
+    <h1 class="h2">Start a game</h1>
+    <p>Choose your army, then add the units you are playing. Kompanion tracks your side and reminds you of the rules that matter for each unit.</p>
+    <div class="army-choice">
+        @foreach (var summary in summaries)
+        {
+            <button type="button" class="btn btn-outline-light" @onclick="() => StartAsync(summary.Id)">@summary.Faction</button>
+        }
+    </div>
+}
+else
+{
+    <div class="play-bar">
+        <h1 class="h3 mb-0">@(choosing ? army.Faction : $"Turn {Game.Turn}")</h1>
+        @if (!choosing)
+        {
+            <span role="status">@Game.StillToAct still to act</span>
+        }
+        <span class="ms-auto d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-light" disabled="@(!Store.CanUndo)" @onclick="UndoAsync">Undo</button>
+            @if (!choosing && !ending)
+            {
+                <button type="button" class="btn btn-accent" @onclick="BeginEnd">End turn</button>
+            }
+        </span>
+    </div>
+
+    @if (!Store.Saved)
+    {
+        <p class="form-error" role="alert">This browser is not letting the game be saved. Keep this page open.</p>
+    }
+
+    @if (choosing)
+    {
+        @if (Game.Units.Count > 0)
+        {
+            <ul class="row-list mb-3">
+                @foreach (var state in Game.Units)
+                {
+                    <li @key="state.Id">
+                        <span>@NameOf(state) <small class="text-body-secondary">@state.Quality</small></span>
+                        <button type="button" class="btn btn-outline-light" aria-label="Remove @NameOf(state)" @onclick="() => Store.SetAsync(Game.Remove(state.Id))">Remove</button>
+                    </li>
+                }
+            </ul>
+            <button type="button" class="btn btn-accent mb-4" @onclick="() => choosing = false">@(Game is { Turn: 1 } ? "Play" : "Back to the game")</button>
+        }
+        <UnitPicker Army="army" OnAdd="added => Store.SetAsync(Game!.Add(added.Unit, added.Quality))" />
+        @if (Game.Turn == 1)
+        {
+            <h2 class="h5 mt-4">Before the first turn</h2>
+            <ReminderList Reminders="Setup" />
+        }
+        <button type="button" class="btn btn-outline-danger mt-4" @onclick="AbandonAsync">Discard this game</button>
+    }
+    else if (ending)
+    {
+        <h2 class="h5 mt-4">End of turn @Game.Turn</h2>
+        <ReminderList Reminders="Engine.Evaluate(new ReminderContext(Game.ArmyListId, Game.Turn, Moment.TurnEnd))" />
+        @if (Game.Units.Where(u => u.MayKeepOrder).ToList() is { Count: > 0 } keepers)
+        {
+            <fieldset class="keepers">
+                <legend class="h6">Keep these orders for next turn?</legend>
+                @foreach (var state in keepers)
+                {
+                    <label class="form-check">
+                        <input type="checkbox" class="form-check-input" checked="@keeping.Contains(state.Id)" @onchange="e => Keep(state.Id, (bool)e.Value!)" />
+                        @NameOf(state), @state.Order
+                    </label>
+                }
+            </fieldset>
+        }
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            @if (Game.Turn < Game.LastTurn)
+            {
+                <button type="button" class="btn btn-accent" @onclick="NextTurnAsync">Start turn @(Game.Turn + 1)</button>
+            }
+            <button type="button" class="btn btn-outline-light" @onclick="() => ending = false">Not yet</button>
+            @if (Game.Turn >= 6)
+            {
+                <button type="button" class="btn btn-outline-danger" @onclick="AbandonAsync">Finish the game</button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="play-area @(Selected is null ? null : "has-selection")">
+            <div class="play-units">
+                <ul>
+                    @foreach (var state in Game.Units.OrderBy(u => u.Destroyed))
+                    {
+                        <li @key="state.Id">
+                            @if (state.Destroyed)
+                            {
+                                <span class="unit-button destroyed">
+                                    <span>@NameOf(state)</span>
+                                    <button type="button" class="btn btn-outline-light" aria-label="Return @NameOf(state) to play" @onclick="() => Store.SetAsync(Game.Change(state.Id, u => u with { Destroyed = false }))">Return</button>
+                                </span>
+                            }
+                            else
+                            {
+                                <button type="button" class="unit-button @(selected == state.Id ? "active" : null)" aria-pressed="@(selected == state.Id ? "true" : "false")" @onclick="() => selected = state.Id">
+                                    <span class="unit-row-name">@NameOf(state)</span>
+                                    <span class="unit-facts">@Facts(state)</span>
+                                    <span class="unit-order @(state.Order is null ? "waiting" : null)">@(state.Order?.ToString() ?? "To act")</span>
+                                </button>
+                            }
+                        </li>
+                    }
+                </ul>
+                <button type="button" class="btn btn-outline-light mt-3" @onclick="() => choosing = true">Change units</button>
+            </div>
+            <div class="play-detail">
+                @if (Selected is { } current)
+                {
+                    <button type="button" class="btn btn-outline-light play-back" @onclick="() => selected = null">All units</button>
+                    <UnitPanel ArmyListId="@Game.ArmyListId" Turn="Game.Turn" Name="@NameOf(current)" Unit="units[current.UnitId]" State="current"
+                               OnChange="changed => Store.SetAsync(Game!.Change(changed.Id, _ => changed))" />
+                }
+                else
+                {
+                    <h2 class="h5">During turn @Game.Turn</h2>
+                    <ReminderList Reminders="Engine.Evaluate(new ReminderContext(Game.ArmyListId, Game.Turn, Moment.TurnStart))" />
+                    <p class="text-body-secondary">Choose a unit when you draw one of your Order Dice.</p>
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private List<ArmyListSummary>? summaries;
+    private ArmyList? army;
+    private Dictionary<string, Unit> units = [];
+    private Guid? selected;
+    private bool choosing;
+    private bool ending;
+    private bool failed;
+    private HashSet<Guid> keeping = [];
+
+    private Game? Game => Store.Game;
+
+    private GameUnit? Selected => Game?.InPlay.FirstOrDefault(u => u.Id == selected);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        failed = false;
+        await Store.LoadAsync();
+        var all = await Armies.GetSummariesAsync();
+        (summaries, failed) = (all.Value, all.Failed);
+        if (!failed && Game is not null)
+        {
+            await LoadArmyAsync(Game.ArmyListId);
+            choosing = Game?.Units.Count == 0;
+        }
+    }
+
+    private async Task LoadArmyAsync(string id)
+    {
+        var loaded = await Armies.GetAsync(id);
+        (army, failed) = (loaded.Value, loaded.Failed);
+        if (army is null)
+        {
+            return;
+        }
+
+        units = army.Units.ToDictionary(u => u.Id);
+        // A newer army list may no longer have a unit that was in play.
+        if (Game!.Units.Any(u => !units.ContainsKey(u.UnitId)))
+        {
+            await Store.SetAsync(Game with { Units = Game.Units.Where(u => units.ContainsKey(u.UnitId)).ToList() });
+        }
+    }
+
+    private async Task StartAsync(string id)
+    {
+        await Store.SetAsync(Game.New(id));
+        choosing = true;
+        await LoadArmyAsync(id);
+    }
+
+    private async Task AbandonAsync()
+    {
+        await Store.SetAsync(null);
+        (selected, choosing, ending) = (null, false, false);
+    }
+
+    private async Task UndoAsync()
+    {
+        await Store.UndoAsync();
+        ending = false;
+        choosing = Game?.Units.Count == 0;
+        if (Game is not null && army?.Id != Game.ArmyListId)
+        {
+            await LoadArmyAsync(Game.ArmyListId);
+        }
+    }
+
+    private void BeginEnd()
+    {
+        ending = true;
+        // An ambush is usually worth keeping; a unit that is Down usually wants to act.
+        keeping = Game!.Units.Where(u => u is { MayKeepOrder: true, Order: Order.Ambush }).Select(u => u.Id).ToHashSet();
+    }
+
+    private void Keep(Guid id, bool keep)
+    {
+        if (keep)
+        {
+            keeping.Add(id);
+        }
+        else
+        {
+            keeping.Remove(id);
+        }
+    }
+
+    private async Task NextTurnAsync()
+    {
+        await Store.SetAsync(Game!.EndTurn(keeping));
+        (ending, selected) = (false, null);
+    }
+
+    private string NameOf(GameUnit state) =>
+        units[state.UnitId].Name + (Game!.Units.Count(u => u.UnitId == state.UnitId) > 1 ? $" {state.Number}" : "");
+
+    private static string Facts(GameUnit state)
+    {
+        var facts = new List<string>();
+        if (state.Pins > 0)
+        {
+            facts.Add(state.Pins == 1 ? "1 pin" : $"{state.Pins} pins");
+        }
+
+        if (state.RiftDice.Count > 0)
+        {
+            facts.Add("Rift: " + string.Join(", ", state.RiftDice.Select(d => d == RiftDie.InBag ? "in the bag" : d.ToString().ToLowerInvariant())));
+        }
+
+        return string.Join(". ", facts);
+    }
+
+    /// <summary>Setup reminders for the army and every unit in it, each shown once.</summary>
+    private List<Reminder> Setup => Game!.Units
+        .SelectMany(u => Engine.Evaluate(new ReminderContext(Game.ArmyListId, 1, Moment.Setup, units[u.UnitId], u)))
+        .Concat(Engine.Evaluate(new ReminderContext(Game.ArmyListId, 1, Moment.Setup)))
+        .Distinct()
+        .ToList();
+}
