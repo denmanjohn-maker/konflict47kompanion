@@ -25,7 +25,7 @@ Warlord publishes these as free PDFs at <https://www.konflikt47.com/rift>:
 - FAQ & errata
 - Army lists for the five factions: Axis, British Commonwealth, Empire of Japan, Soviet Bloc, United States
 
-Unit data is extracted from those PDFs by an importer and committed to this repository as JSON. Reminder text is written in our own words with page references back to the official documents.
+Unit data is extracted from those PDFs by an importer and loaded into the database. It is not kept in this repository. Reminder text is written in our own words with page references back to the official documents.
 
 > **Note on rights.** The PDFs are free to download, but the content remains Warlord Games' copyright. This is an unofficial fan project and is not affiliated with or endorsed by Warlord Games. Check with Warlord before promoting the app widely.
 

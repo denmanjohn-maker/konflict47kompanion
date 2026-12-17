@@ -2,9 +2,12 @@ using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kompanion.Data;
+using Kompanion.Data.Catalog;
 using Kompanion.Importer;
+using Microsoft.EntityFrameworkCore;
 
-// Usage: dotnet run --project src/Kompanion.Importer -- <army list id> [--refresh]
+// Usage: dotnet run --project src/Kompanion.Importer -- <army list id> [--refresh] [--load]
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 {
     WriteIndented = true,
@@ -58,7 +61,40 @@ foreach (var warning in result.Warnings)
     Console.WriteLine($"warning: {warning}");
 }
 
-return result.Warnings.Count == 0 ? 0 : 1;
+if (result.Warnings.Count > 0)
+{
+    return 1;
+}
+
+return args.Contains("--load") ? await LoadAsync(list) : 0;
+
+static async Task<int> LoadAsync(ArmyList list)
+{
+    if (Environment.GetEnvironmentVariable("DATABASE_URL") is not { Length: > 0 } url)
+    {
+        Console.Error.WriteLine("Set DATABASE_URL to the database to load into.");
+        return 2;
+    }
+
+    await using var db = new KompanionDbContext(new DbContextOptionsBuilder<KompanionDbContext>()
+        .UseNpgsql(DatabaseUrl.ToNpgsqlConnectionString(url)).Options);
+
+    // The app owns the schema and updates it when it starts.
+    if ((await db.Database.GetPendingMigrationsAsync()).Any())
+    {
+        Console.Error.WriteLine("The database is behind this version. Start this version of the app against it first.");
+        return 1;
+    }
+
+    var changes = await CatalogLoader.LoadAsync(db, list, DateTimeOffset.UtcNow);
+    Console.WriteLine($"Loaded into the database: {changes.Added} added, {changes.Updated} updated, {changes.Removed.Count} removed.");
+    foreach (var id in changes.Removed)
+    {
+        Console.WriteLine($"removed: {id}");
+    }
+
+    return 0;
+}
 
 static string FindRepositoryRoot()
 {

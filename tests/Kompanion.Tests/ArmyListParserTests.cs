@@ -1,3 +1,4 @@
+using Kompanion.Data.Catalog;
 using Kompanion.Importer;
 
 namespace Kompanion.Tests;

@@ -11,6 +11,7 @@ public class AppTests(WebApplicationFactory<Program> factory) : IClassFixture<We
 {
     private HttpClient CreateClient(string databaseUrl = "") =>
         factory.WithWebHostBuilder(host => host
+            .UseSetting("MigrateOnStartup", "false")
             .UseSetting("DATABASE_URL", databaseUrl)
             .UseSetting("ConnectionStrings:Default", "")).CreateClient();
 

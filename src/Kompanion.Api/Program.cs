@@ -1,5 +1,6 @@
 using Kompanion.Api;
 using Kompanion.Data;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,12 +14,19 @@ if (builder.Configuration["PORT"] is { Length: > 0 } port)
 builder.Services.AddOpenApi();
 
 var healthChecks = builder.Services.AddHealthChecks();
-if (builder.Services.AddKompanionData(builder.Configuration))
+var hasDatabase = builder.Services.AddKompanionData(builder.Configuration);
+if (hasDatabase)
 {
     healthChecks.AddDbContextCheck<KompanionDbContext>("database");
 }
 
 var app = builder.Build();
+
+if (hasDatabase && app.Configuration.GetValue("MigrateOnStartup", true))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<KompanionDbContext>().Database.MigrateAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {

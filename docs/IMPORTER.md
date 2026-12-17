@@ -10,7 +10,15 @@ dotnet run --project src/Kompanion.Importer -- usa
 - The download is kept in `data/raw`. Add `--refresh` to fetch it again.
 - The result goes to `data/extracted/<id>.json`, with the PDF's address, edition and checksum.
 
-`data/` is not in Git. Every page of the army lists says "Permission to download and/or print for personal use only. © Copyright Warlord Games".
+Add `--load` to put the result in the database named by `DATABASE_URL`. For the one started by `docker compose up`:
+
+```bash
+DATABASE_URL=postgresql://kompanion:kompanion@localhost:5433/kompanion dotnet run --project src/Kompanion.Importer -- usa --load
+```
+
+Loading replaces that army list and leaves the others alone. Nothing is loaded if there were any warnings. The app creates the tables when it starts, so start the matching version of the app first.
+
+`data/` is not in Git. Every page of the army lists says "Permission to download and/or print for personal use only. © Copyright Warlord Games". For the same reason, do not show unit data to visitors who are not signed in.
 
 ## What it extracts
 

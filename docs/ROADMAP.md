@@ -3,7 +3,7 @@
 Step 1, the scaffold and first deploy, is described in [PLAN.md](PLAN.md). These steps follow it.
 
 2. **Data mining** — `Kompanion.Importer` console tool, described in [IMPORTER.md](IMPORTER.md). The United States list is done; the other four factions and the special platoons are still to do.
-3. **Catalog and accounts** — data model (`Faction`, `UnitProfile`, `Weapon`, `SpecialRule`, each carrying its source document and edition date), migrations, seeding from the committed JSON, sign-in, and reference browser pages.
+3. **Catalog and accounts** — data model (`Faction`, `UnitProfile`, `Weapon`, `SpecialRule`, each carrying its source document and edition date), sign-in, and reference browser pages that only signed-in players can open. The tables and loading are done.
 4. **Rules-reminder engine** — `Kompanion.Core`. Reminder rules are data:
 
    ```json
