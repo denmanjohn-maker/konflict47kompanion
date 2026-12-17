@@ -5,7 +5,7 @@
 
 <PageTitle>Rules – Konflikt '47 Kompanion</PageTitle>
 
-<h1 class="h2">Rules</h1>
+<h1>Rules</h1>
 <p>Every reminder the app can show, in our own words. If one looks wrong, trust the official document it names.</p>
 
 <label class="form-label" for="search">Search reminders</label>
@@ -13,8 +13,14 @@
 
 @foreach (var group in Groups)
 {
-    <section @key="group.Key" class="unit-group">
-        <h2 class="h5">@group.Key</h2>
+    <section @key="group.Key" class="unit-group" data-army="@ArmyOf(group.First())">
+        <h2 class="category">
+            @if (ArmyOf(group.First()) is { } army)
+            {
+                <ArmyEmblem Army="@army" />
+            }
+            @group.Key
+        </h2>
         <ReminderList Reminders="group.Select(r => new Reminder(r.Title, r.Text, ReminderEngine.Describe(r.Source, null), false)).Distinct().ToList()" />
     </section>
 }
@@ -33,6 +39,9 @@
         .GroupBy(Group)
         .OrderBy(g => g.Key != "Everyone").ThenBy(g => g.Key)
         .ToList();
+
+    /// <summary>Set when a whole group belongs to one army.</summary>
+    private static string? ArmyOf(ReminderRule rule) => rule.When is { Enhancement: null, Armies: [var army] } ? army : null;
 
     private static string Group(ReminderRule rule) => rule.When switch
     {

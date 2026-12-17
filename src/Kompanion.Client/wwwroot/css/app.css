@@ -29,7 +29,10 @@ h1:focus-visible {
 }
 
 /* Lettering like the markings painted on vehicles and crates. */
-.stencil {
+.stencil,
+main h1,
+.category,
+.unit-panel-name {
     font-family: "Big Shoulders Stencil", Impact, sans-serif;
     font-weight: 800;
     letter-spacing: 0.01em;
@@ -201,7 +204,7 @@ h1:focus-visible {
 }
 
 .unit-rows a:hover .unit-row-name {
-    color: var(--k47-accent);
+    color: var(--army);
 }
 
 .unit-row-name {
@@ -247,7 +250,7 @@ h1:focus-visible {
 }
 
 .stat-table tbody tr:first-child td {
-    color: var(--k47-accent);
+    color: var(--army);
 }
 
 .unit-sections {
@@ -291,6 +294,171 @@ h1:focus-visible {
 .option-table small {
     display: block;
     color: var(--bs-secondary-color);
+}
+
+/* Each army has a colour. Anything inside data-army picks it up. */
+[data-army] {
+    --army: var(--k47-accent);
+}
+
+[data-army="axis"] {
+    --army: #b9c2a9;
+}
+
+[data-army="british-commonwealth"] {
+    --army: #dcb878;
+}
+
+[data-army="japan"] {
+    --army: #cbaee6;
+}
+
+[data-army="soviet"] {
+    --army: #f0897c;
+}
+
+[data-army="usa"] {
+    --army: #8fbdf0;
+}
+
+.emblem {
+    width: 3rem;
+    height: 3rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--army, var(--k47-accent));
+}
+
+.emblem .solid {
+    fill: currentColor;
+    stroke: none;
+}
+
+.icon.emblem {
+    stroke-width: 1.5;
+}
+
+main h1 {
+    font-size: 2.25rem;
+    line-height: 1.05;
+}
+
+.page-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-head .emblem {
+    grid-row: 1 / span 2;
+    width: 4.5rem;
+    height: 4.5rem;
+}
+
+.page-head h1 {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 3rem);
+}
+
+/* Before the army has loaded there is no emblem beside the title. */
+.page-head h1:first-child {
+    grid-column: 1 / -1;
+}
+
+.page-head p {
+    margin: 0.25rem 0 0;
+    color: var(--bs-secondary-color);
+}
+
+.army-picker {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 48rem;
+}
+
+.army-picker button {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.5rem;
+    padding: 0.75rem 0.25rem;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    color: inherit;
+    line-height: 1.2;
+}
+
+.army-picker button:hover {
+    background: var(--k47-surface);
+}
+
+.army-picker .active {
+    border-bottom-color: var(--army);
+}
+
+.category {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding-bottom: 0.5rem;
+    font-size: 1.625rem;
+    color: var(--army, inherit);
+    border-bottom: 2px solid currentColor;
+}
+
+.category .emblem {
+    width: 2rem;
+    height: 2rem;
+}
+
+.unit-group .reminders {
+    margin-top: 0.75rem;
+}
+
+.with-icon {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.with-icon .icon,
+.unit-button > .icon,
+.unit-panel-name .icon {
+    color: var(--army);
+}
+
+.unit-panel-name {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.75rem;
+}
+
+.given-order {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.25rem;
+}
+
+.hero.banner {
+    margin-bottom: 2rem;
+}
+
+.banner .scene {
+    position: static;
+    display: block;
+    height: clamp(9rem, 24vw, 16rem);
 }
 
 /* The scene runs edge to edge, out of the page's container. */
@@ -456,13 +624,16 @@ h1:focus-visible {
     }
 }
 
-.army-choice,
 .orders,
 .moments,
 .unit-state {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+}
+
+.play-bar h1 {
+    margin: 0;
 }
 
 .play-bar {
@@ -496,9 +667,15 @@ h1:focus-visible {
     padding: 0;
 }
 
+.unit-button > .icon {
+    grid-row: 1 / span 2;
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
 .unit-button {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 1rem;
     width: 100%;
@@ -514,10 +691,11 @@ h1:focus-visible {
 
 .unit-button.active {
     background: var(--k47-surface);
-    border-left-color: var(--k47-accent);
+    border-left-color: var(--army);
 }
 
 .unit-button.destroyed {
+    grid-template-columns: minmax(0, 1fr) auto;
     color: var(--bs-secondary-color);
 }
 
@@ -527,13 +705,33 @@ h1:focus-visible {
 
 .unit-facts {
     grid-row: 2;
+    grid-column: 2;
     font-size: 0.875rem;
     color: var(--bs-secondary-color);
 }
 
 .unit-order {
     grid-row: 1 / span 2;
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.unit-order .order-die {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.4rem;
+    font-size: 0.8rem;
+}
+
+.unit-button .unit-row-name {
     grid-column: 2;
+}
+
+/* Without pins or dice to show, the name sits level with the icon. */
+.unit-row-name:has(+ .unit-facts:empty) {
+    grid-row: 1 / span 2;
 }
 
 .unit-order.waiting {
@@ -709,6 +907,15 @@ h1:focus-visible {
 }
 
 @media (max-width: 767.98px) {
+    .army-picker {
+        grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    }
+
+    .page-head .emblem {
+        width: 3rem;
+        height: 3rem;
+    }
+
     .dice-draw {
         grid-template-columns: minmax(0, 1fr);
         padding-block: 2rem;

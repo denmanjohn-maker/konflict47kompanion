@@ -4,6 +4,7 @@
 
 <PageTitle>@(unit?.Name ?? "Unit") – Konflikt '47 Kompanion</PageTitle>
 
+<div data-army="@ListId">
 <p class="mb-2"><a href="units/@ListId">All units</a></p>
 
 @if (failed)
@@ -23,8 +24,11 @@ else if (unit is null)
 }
 else
 {
-    <h1 class="h2 mb-1">@unit.Name</h1>
-    <p class="text-body-secondary">@unit.UnitType@(unit.Composition is null ? "" : $", {unit.Composition}")</p>
+    <header class="page-head">
+        <ArmyEmblem Army="@ListId" />
+        <h1>@unit.Name</h1>
+        <p><Icon Name="@unit.Category" /> @unit.UnitType@(unit.Composition is null ? "" : $", {unit.Composition}")</p>
+    </header>
 
     <table class="stat-table">
         <thead>
@@ -162,6 +166,7 @@ else
 
     <SourceNote List="list!" Page="unit.Page" />
 }
+</div>
 
 @code {
     [Parameter]
