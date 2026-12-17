@@ -1,50 +1,54 @@
 @page "/"
 @inject HttpClient Http
+@inject GameStore Games
 
 <PageTitle>Konflikt '47 Kompanion</PageTitle>
 
-<h1 class="h2">The rules that matter, when they matter</h1>
-<p class="lead">
-    A companion for Konflikt '47 that will remind you, turn by turn, which rules apply to the unit in front of you.
-</p>
-<p>
-    You can <a href="units">look up units</a> and <a href="play">play a game with reminders</a>. The list builder and campaigns are still being built.
-    The rules and army lists are free from <a href="https://www.konflikt47.com/rift">the official Konflikt '47 site</a>.
-</p>
-
-<section class="panel mt-4" aria-labelledby="status-heading">
-    <h2 id="status-heading" class="h5">System status</h2>
-    @if (status is not null)
-    {
-        <dl class="status-list">
-            <dt>API</dt>
-            <dd>Online</dd>
-            <dt>Database</dt>
-            <dd>@DatabaseText(status.Database)</dd>
-            <dt>Version</dt>
-            <dd>@status.Version@(status.Commit is null ? "" : $" ({status.Commit})")</dd>
-        </dl>
-    }
-    else if (failed)
-    {
-        <p class="mb-2">The API did not answer. Check your connection and try again.</p>
-        <button type="button" class="btn btn-outline-light" @onclick="LoadAsync">Try again</button>
-    }
-    else
-    {
-        <p class="mb-0">Checking…</p>
-    }
+<section class="hero">
+    <HomeScene />
+    <div class="container hero-text">
+        <h1 class="stencil">The rules that matter, when they matter</h1>
+        <p class="lead">Give a unit its order and see what applies right then: its pins, its Rift Dice, and the special rules you would have forgotten.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <AuthorizeView>
+                <Authorized>
+                    <a class="btn btn-accent btn-lg" href="play">@(Games.Game is { Units.Count: > 0 } game ? $"Carry on with turn {game.Turn}" : "Start a game")</a>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn btn-accent btn-lg" href="sign-in">Sign in</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
 </section>
+
+<DiceDraw />
+
+<nav class="ways-in" aria-label="What you can do">
+    <a href="play"><Icon Name="Play" /><span><strong>Play</strong>Track your orders, pins and Rift Dice, with reminders for each unit.</span></a>
+    <a href="units"><Icon Name="Units" /><span><strong>Units</strong>Look up stats, weapons and options for all five armies.</span></a>
+    <a href="rules"><Icon Name="Rules" /><span><strong>Rules</strong>Search every reminder, and see which official page it comes from.</span></a>
+</nav>
+
+<p class="source-note">
+    The rules and army lists are free from <a href="https://www.konflikt47.com/rift">the official Konflikt '47 site</a>.
+    <span role="status">@StatusText</span>
+</p>
 
 @code {
     private StatusResponse? status;
     private bool failed;
 
-    protected override Task OnInitializedAsync() => LoadAsync();
-
-    private async Task LoadAsync()
+    private string StatusText => status switch
     {
-        failed = false;
+        null => failed ? "Kompanion is not answering. Check your connection." : "",
+        { Database: DatabaseStatus.Connected } => $"Kompanion {status.Version}{(status.Commit is null ? "" : $" ({status.Commit})")} is up and running.",
+        _ => "Kompanion is running, but its database is not available.",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Games.LoadAsync();
         try
         {
             status = await Http.GetFromJsonAsync<StatusResponse>("api/status");
@@ -54,11 +58,4 @@
             failed = true;
         }
     }
-
-    private static string DatabaseText(DatabaseStatus database) => database switch
-    {
-        DatabaseStatus.Connected => "Connected",
-        DatabaseStatus.NotConfigured => "Not set up yet",
-        _ => "Not reachable",
-    };
 }
