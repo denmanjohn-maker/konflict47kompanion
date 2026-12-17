@@ -16,7 +16,7 @@ docker compose up --build
 
 Then open <http://localhost:8080>.
 
-With the .NET SDK (10 or later), without a database:
+With the .NET SDK (11 or later), without a database:
 
 ```bash
 dotnet run --project src/Kompanion.Api
@@ -29,6 +29,8 @@ Run the tests:
 ```bash
 dotnet test
 ```
+
+The app needs a current browser (it uses recent WebAssembly features) and either HTTPS or `localhost`.
 
 ## Addresses
 
@@ -48,9 +50,9 @@ dotnet test
 
 ## Deploy to Railway
 
-1. Create a project from this GitHub repository. Railway builds the `Dockerfile` using the settings in `railway.json`.
+1. Create a project from this GitHub repository. Railway builds the `Dockerfile` it finds at the root.
 2. Add a PostgreSQL service to the project.
-3. On the app service, set `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`.
+3. On the app service, set `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`, `PORT` to `8080`, and the health check path to `/health`.
 4. Under Settings → Networking, generate a domain, or add a custom one as described in [DNS](docs/DNS.md).
 
 ## Rights

@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /source
 
 # Restore first, so code changes reuse the cached packages.
@@ -11,7 +11,7 @@ RUN dotnet restore src/Kompanion.Api/Kompanion.Api.csproj
 COPY src/ src/
 RUN dotnet publish src/Kompanion.Api/Kompanion.Api.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app ./
 USER $APP_UID

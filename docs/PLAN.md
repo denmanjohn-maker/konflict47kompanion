@@ -33,11 +33,11 @@ Unit data is extracted from those PDFs by an importer and committed to this repo
 
 | Area | Choice |
 |---|---|
-| Runtime | .NET 10 |
+| Runtime | .NET 11 |
 | Back end | ASP.NET Core Minimal API under `/api`, OpenAPI document, Scalar UI in development |
 | Front end | Blazor WebAssembly, plain components with Bootstrap and hand-written CSS (no component library) |
 | Hosting model | The API project serves the WebAssembly client: one origin, one container |
-| Database | PostgreSQL with EF Core 10 + Npgsql |
+| Database | PostgreSQL with EF Core 11 + Npgsql |
 | Accounts | ASP.NET Core Identity, same-origin cookie sign-in (added in a later step) |
 | Hosting | Railway, built from the `Dockerfile` in this repo |
 | DNS | Cloudflare, proxied |
@@ -53,7 +53,7 @@ src/
   Kompanion.Data/       EF Core DbContext, database connection handling
 tests/
   Kompanion.Tests/      xUnit
-Dockerfile, docker-compose.yml, railway.json
+Dockerfile, docker-compose.yml
 docs/                   PLAN.md (this file), ROADMAP.md, DNS.md
 ```
 
@@ -76,15 +76,15 @@ Goal: a working URL on Railway that serves the client, answers `/health` and pro
 - **Kompanion.Tests**
   - `DATABASE_URL` parsing; `/health` and `/api/status` return 200 with no database configured.
 - **Deployment files**
-  - Multi-stage `Dockerfile` (.NET 10 SDK image to build, ASP.NET runtime image to run, non-root user).
+  - Multi-stage `Dockerfile` (.NET 11 SDK image to build, ASP.NET runtime image to run, non-root user).
   - `docker-compose.yml` with the app and Postgres for local runs.
-  - `railway.json`: Dockerfile builder, health check on `/health`.
+  - The health check path (`/health`) is set on the Railway service; Railway no longer reads `railway.json`.
 
 ### Railway set-up
 
 1. New project from this GitHub repository.
 2. Add a PostgreSQL service.
-3. On the app service set `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
+3. On the app service set `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `PORT=8080` and the health check path `/health`.
 4. Settings → Networking → add the custom domain `konflikt47kompanion.net` (port 8080). Railway shows a CNAME target and, where required, a `_railway-verify` TXT value for DNS.
 
 ## DNS and short addresses

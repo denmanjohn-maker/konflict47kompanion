@@ -21,6 +21,15 @@
         Something went wrong.
         <a href="." class="reload">Reload</a>
     </div>
+    <script>
+        // Older browsers lack the WebAssembly features Blazor needs and would sit on "Loading" forever.
+        addEventListener("unhandledrejection", () => {
+            const loading = document.querySelector("#app > .loading");
+            if (loading) {
+                loading.textContent = "The Kompanion could not start. Update your browser, then reload this page.";
+            }
+        });
+    </script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
 
