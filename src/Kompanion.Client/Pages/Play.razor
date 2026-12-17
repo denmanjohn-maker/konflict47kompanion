@@ -112,10 +112,8 @@ else
                 <button type="button" class="btn btn-accent" @onclick="NextTurnAsync">Start turn @(Game.Turn + 1)</button>
             }
             <button type="button" class="btn btn-outline-light" @onclick="() => ending = false">Not yet</button>
-            @if (Game.Turn >= 6)
-            {
-                <button type="button" class="btn btn-outline-danger" @onclick="AbandonAsync">Finish the game</button>
-            }
+            <a class="btn @(Game.Turn == Game.LastTurn ? "btn-accent" : "btn-outline-light")" href="campaigns/games/new?finish=true">Finish and log the game</a>
+            <button type="button" class="btn btn-outline-danger" @onclick="AbandonAsync">Finish without logging</button>
         </div>
     }
     else

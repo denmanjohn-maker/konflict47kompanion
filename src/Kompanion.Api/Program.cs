@@ -48,6 +48,7 @@ if (hasDatabase)
     api.MapCatalog();
     api.MapGame();
     api.MapForces();
+    api.MapLog();
 }
 
 // Without this, an unknown API path would fall through to the client's index.html.

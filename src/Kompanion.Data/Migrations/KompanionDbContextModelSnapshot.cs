@@ -16,7 +16,7 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217193301_AddPlayerForces";
+    public override string LastMigrationId => "20261217194040_AddGameLog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -104,6 +104,26 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Units");
             });
 
+        modelBuilder.Entity("Kompanion.Data.Accounts.CampaignRow", b =>
+            {
+                b.Property<string>("PlayerId")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.HasKey("PlayerId", "Id");
+
+                b.ToTable("Campaigns");
+            });
+
         modelBuilder.Entity("Kompanion.Data.Accounts.Invite", b =>
             {
                 b.Property<Guid>("Id")
@@ -127,6 +147,57 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Invites");
+            });
+
+        modelBuilder.Entity("Kompanion.Data.Accounts.LoggedGameRow", b =>
+            {
+                b.Property<string>("PlayerId")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ArmyListId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("CampaignId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("LoggedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.Property<string>("Opponent")
+                    .HasColumnType("text");
+
+                b.Property<string>("OpponentArmyListId")
+                    .HasColumnType("text");
+
+                b.Property<int?>("OpponentScore")
+                    .HasColumnType("integer");
+
+                b.Property<DateOnly>("PlayedOn")
+                    .HasColumnType("date");
+
+                b.Property<string>("Result")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Scenario")
+                    .HasColumnType("text");
+
+                b.Property<int?>("Score")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("Turns")
+                    .HasColumnType("integer");
+
+                b.HasKey("PlayerId", "Id");
+
+                b.ToTable("LoggedGames");
             });
 
         modelBuilder.Entity("Kompanion.Data.Accounts.Player", b =>
@@ -357,6 +428,24 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Kompanion.Data.Catalog.ImportedArmyList", null)
                     .WithMany()
                     .HasForeignKey("ArmyListId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Kompanion.Data.Accounts.CampaignRow", b =>
+            {
+                b.HasOne("Kompanion.Data.Accounts.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Kompanion.Data.Accounts.LoggedGameRow", b =>
+            {
+                b.HasOne("Kompanion.Data.Accounts.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
