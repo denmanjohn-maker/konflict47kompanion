@@ -69,6 +69,8 @@ There is no password reset. If a player forgets theirs, the owner removes the ac
 3. On the app service, set `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`, `PORT` to `8080`, and the health check path to `/health`.
 4. Under Settings → Networking, generate a domain, or add a custom one as described in [DNS](docs/DNS.md).
 
+Every pull request and every change to `main` is tested and built on GitHub (see `.github/workflows/checks.yml`). Railway waits for those checks and only deploys `main` if they pass.
+
 ## Rights
 
 This is an unofficial fan project, not affiliated with or endorsed by Warlord Games. Konflikt '47 and its rules are the property of Warlord Games.
