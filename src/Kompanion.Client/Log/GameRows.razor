@@ -1,0 +1,46 @@
+@using Kompanion.Core.Log
+
+<ul class="log-rows">
+    @foreach (var game in Games)
+    {
+        <li @key="game.Id">
+            <a href="campaigns/games/@game.Id">
+                <span class="log-armies">
+                    <span data-army="@game.ArmyListId"><ArmyEmblem Army="@game.ArmyListId" /></span>
+                    @if (game.OpponentArmyListId is { } other)
+                    {
+                        <span aria-hidden="true">v</span>
+                        <span data-army="@other"><ArmyEmblem Army="@other" /></span>
+                    }
+                </span>
+                <span class="unit-row-name">@Title(game)</span>
+                <span class="unit-facts">@Details(game)</span>
+                <span class="log-result @game.Result.ToString().ToLowerInvariant()">
+                    @game.Result
+                    @if (game is { Score: { } mine, OpponentScore: { } theirs })
+                    {
+                        <small>@mine to @theirs</small>
+                    }
+                </span>
+            </a>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IEnumerable<LoggedGame> Games { get; set; }
+
+    /// <summary>Set where the list mixes campaigns, to say which one each game was in.</summary>
+    [Parameter]
+    public IReadOnlyList<Campaign>? Campaigns { get; set; }
+
+    private static string Title(LoggedGame game) => game.Opponent is null ? game.Scenario ?? "Game" : $"Against {game.Opponent}";
+
+    private string Details(LoggedGame game) => string.Join(", ", new[]
+    {
+        game.PlayedOn.ToString("d MMMM yyyy"),
+        game.Opponent is null ? null : game.Scenario,
+        Campaigns?.FirstOrDefault(c => c.Id == game.CampaignId)?.Name,
+    }.Where(d => d is not null));
+}

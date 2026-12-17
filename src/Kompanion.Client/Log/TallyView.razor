@@ -1,0 +1,12 @@
+@using Kompanion.Core.Log
+
+<dl class="tally" aria-label="Record">
+    <div class="won"><dt>Won</dt><dd>@Tally.Won</dd></div>
+    <div class="lost"><dt>Lost</dt><dd>@Tally.Lost</dd></div>
+    <div class="drawn-games"><dt>Drawn</dt><dd>@Tally.Drawn</dd></div>
+</dl>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Tally Tally { get; set; }
+}
