@@ -6,5 +6,5 @@ Step 1, the scaffold and first deploy, is described in [PLAN.md](PLAN.md). These
 3. **Catalog and accounts** — done: units in the database, accounts by invitation, and unit pages that only signed-in players can open.
 4. **Rules-reminder engine** — done for everything the freely available documents explain. See [REMINDERS.md](REMINDERS.md) for what is missing.
 5. **Army list builder** — lists, entries and options, live points and platoon-slot validation, print view.
-6. **In-game tracker** — a first version tracks one side: orders, pins, Rift Dice and turns, saved in the browser. Still to do: the opponent's side, casualties, and starting from a saved army list.
+6. **In-game tracker** — a first version tracks one side: orders, pins, Rift Dice and turns, saved in the browser and to the player's account. Still to do: the opponent's side, casualties, and starting from a saved army list.
 7. **Rules quick reference and campaign/game log.**

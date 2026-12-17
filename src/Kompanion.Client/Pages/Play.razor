@@ -6,8 +6,20 @@
 @inject ArmyListStore Armies
 @inject GameStore Store
 @inject ReminderEngine Engine
+@implements IDisposable
 
 <PageTitle>Play – Konflikt '47 Kompanion</PageTitle>
+
+@if (Store.Conflict is { } other)
+{
+    <div class="panel mb-4" role="alert">
+        <p><strong>Your game was also changed on another device.</strong> Which one do you want to keep? The other will be lost.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-accent" @onclick="() => Store.ResolveAsync(true)">This device: @Describe(Game)</button>
+            <button type="button" class="btn btn-outline-light" @onclick="() => Store.ResolveAsync(false)">The other: @Describe(other.Game)</button>
+        </div>
+    </div>
+}
 
 @if (failed)
 {
@@ -44,9 +56,13 @@ else
         </span>
     </div>
 
-    @if (!Store.Saved)
+    @if (!Store.SavedHere && !Store.SavedToAccount)
     {
         <p class="form-error" role="alert">This browser is not letting the game be saved. Keep this page open.</p>
+    }
+    else if (!Store.Online)
+    {
+        <p class="text-body-secondary" role="status">No connection. Your game is saved on this device, and will go to your account when you are back online.</p>
     }
 
     @if (choosing)
@@ -169,7 +185,45 @@ else
 
     private GameUnit? Selected => Game?.InPlay.FirstOrDefault(u => u.Id == selected);
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    private readonly PeriodicTimer timer = new(TimeSpan.FromSeconds(5));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Updated += OnUpdated;
+        _ = FollowAsync();
+        await LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        Store.Updated -= OnUpdated;
+        timer.Dispose();
+    }
+
+    /// <summary>Keeps up with other devices, and retries after a lost connection.</summary>
+    private async Task FollowAsync()
+    {
+        while (await timer.WaitForNextTickAsync())
+        {
+            await Store.SyncAsync();
+        }
+    }
+
+    private void OnUpdated() => InvokeAsync(async () =>
+    {
+        if (Game is not null && army?.Id != Game.ArmyListId)
+        {
+            await LoadArmyAsync(Game.ArmyListId);
+        }
+
+        // The other device may have ended the turn or the game.
+        ending = ending && Game is not null;
+        choosing = Game is not null && (choosing || Game.Units.Count == 0);
+        StateHasChanged();
+    });
+
+    private static string Describe(Game? game) =>
+        game is null ? "no game" : $"turn {game.Turn}, {game.InPlay.Count()} units, {game.StillToAct} still to act";
 
     private async Task LoadAsync()
     {

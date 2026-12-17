@@ -18,12 +18,21 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
 
     public DbSet<Invite> Invites => Set<Invite>();
 
+    public DbSet<PlayerGame> Games => Set<PlayerGame>();
+
     /// <summary>The keys that protect sign-in cookies, kept here so a redeploy does not sign everyone out.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<PlayerGame>(game =>
+        {
+            game.HasKey(g => g.PlayerId);
+            game.HasOne<Player>().WithOne().HasForeignKey<PlayerGame>(g => g.PlayerId);
+            game.Property(g => g.Game).HasColumnType("jsonb");
+        });
 
         modelBuilder.Entity<Invite>().HasIndex(i => i.CodeHash).IsUnique();
 

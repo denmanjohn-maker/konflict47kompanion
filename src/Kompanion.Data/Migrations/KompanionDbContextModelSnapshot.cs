@@ -16,7 +16,7 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217182910_AddWeaponProfiles";
+    public override string LastMigrationId => "20261217192503_AddPlayerGames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -196,6 +196,25 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUsers");
             });
 
+        modelBuilder.Entity("Kompanion.Data.Accounts.PlayerGame", b =>
+            {
+                b.Property<string>("PlayerId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Game")
+                    .HasColumnType("jsonb");
+
+                b.Property<long>("Revision")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("PlayerId");
+
+                b.ToTable("Games");
+            });
+
         modelBuilder.Entity("Kompanion.Data.Catalog.ImportedArmyList", b =>
             {
                 b.Property<string>("Id")
@@ -315,6 +334,15 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Kompanion.Data.Catalog.ImportedArmyList", null)
                     .WithMany()
                     .HasForeignKey("ArmyListId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Kompanion.Data.Accounts.PlayerGame", b =>
+            {
+                b.HasOne("Kompanion.Data.Accounts.Player", null)
+                    .WithOne()
+                    .HasForeignKey("Kompanion.Data.Accounts.PlayerGame", "PlayerId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
