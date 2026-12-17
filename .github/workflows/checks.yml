@@ -1,0 +1,44 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to a pull request makes the older run pointless. Runs on main always finish, because Railway waits for them.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      # Some tests start a Postgres container, which this runner can do.
+      - run: dotnet test Kompanion.slnx
+
+  image:
+    name: Railway image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --tag kompanion .
+      - name: The image starts
+        run: |
+          docker run --detach --name app --publish 8080:8080 kompanion
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://localhost:8080/health && exit 0
+            sleep 1
+          done
+          docker logs app
+          exit 1
