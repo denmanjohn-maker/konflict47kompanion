@@ -5,6 +5,7 @@ WORKDIR /source
 COPY Directory.Build.props ./
 COPY src/Kompanion.Api/Kompanion.Api.csproj src/Kompanion.Api/
 COPY src/Kompanion.Client/Kompanion.Client.csproj src/Kompanion.Client/
+COPY src/Kompanion.Core/Kompanion.Core.csproj src/Kompanion.Core/
 COPY src/Kompanion.Data/Kompanion.Data.csproj src/Kompanion.Data/
 RUN dotnet restore src/Kompanion.Api/Kompanion.Api.csproj
 

@@ -6,6 +6,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       DATABASE_URL: postgresql://kompanion:kompanion@db:5432/kompanion
+      # Local development only.
+      OWNER_CODE: local-owner
     depends_on:
       db:
         condition: service_healthy

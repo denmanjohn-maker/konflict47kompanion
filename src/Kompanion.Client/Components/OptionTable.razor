@@ -1,0 +1,52 @@
+<table class="table option-table">
+    <thead>
+        <tr>
+            <th scope="col">Option</th>
+            <th scope="col">Points@(Options.All(o => o.PerModel) ? " per model" : "")</th>
+            @if (HasLimits)
+            {
+                <th scope="col">Limit</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var option in Options)
+        {
+            <tr>
+                <td>
+                    @option.Text
+                    @if (option.Note is not null)
+                    {
+                        <small>@option.Note</small>
+                    }
+                </td>
+                <td>
+                    @foreach (var cost in option.Costs)
+                    {
+                        <div>
+                            @if (cost.For is not null)
+                            {
+                                <small>@cost.For</small>
+                            }
+                            @Format(cost)
+                        </div>
+                    }
+                </td>
+                @if (HasLimits)
+                {
+                    <td>@(option.Limit is { } limit ? $"{limit.Count} per {limit.Per}" : "")</td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<UnitOption> Options { get; set; }
+
+    private bool HasLimits => Options.Any(o => o.Limit is not null);
+
+    private static string Format(OptionCost cost) =>
+        (cost.Points == 0 ? "Free" : cost.Points.ToString("+0;−0")) + (cost.Each ? " each" : "");
+}

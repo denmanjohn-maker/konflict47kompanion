@@ -1,21 +1,54 @@
 @inherits LayoutComponentBase
+@inject AccountState Account
+@inject NavigationManager Navigation
 
 <header class="site-header">
     <div class="container d-flex flex-wrap align-items-center column-gap-4">
         <a class="site-title py-2" href="">Konflikt '47 Kompanion</a>
         <nav class="site-nav nav flex-nowrap" aria-label="Main">
+            <NavLink class="nav-link" href="units">Units</NavLink>
             <NavLink class="nav-link" href="lists">Lists</NavLink>
             <NavLink class="nav-link" href="play">Play</NavLink>
             <NavLink class="nav-link" href="rules">Rules</NavLink>
             <NavLink class="nav-link" href="campaigns">Campaigns</NavLink>
         </nav>
+        <div class="site-account">
+            <AuthorizeView Policy="@AccountState.OwnerPolicy">
+                <NavLink class="nav-link" href="players">Players</NavLink>
+            </AuthorizeView>
+            <AuthorizeView>
+                <Authorized>
+                    <button type="button" class="nav-link" @onclick="SignOutAsync">Sign out</button>
+                </Authorized>
+                <NotAuthorized>
+                    <NavLink class="nav-link" href="sign-in">Sign in</NavLink>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
     </div>
 </header>
 
 <main class="container py-4 flex-grow-1">
+    @if (error is not null)
+    {
+        <p class="form-error" role="alert">@error</p>
+    }
     @Body
 </main>
 
 <footer class="container py-3 small text-body-secondary">
     Unofficial fan project, not affiliated with or endorsed by Warlord Games.
 </footer>
+
+@code {
+    private string? error;
+
+    private async Task SignOutAsync()
+    {
+        error = await Account.SignOutAsync();
+        if (error is null)
+        {
+            Navigation.NavigateTo("");
+        }
+    }
+}

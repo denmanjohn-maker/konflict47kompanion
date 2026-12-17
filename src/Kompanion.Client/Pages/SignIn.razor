@@ -1,0 +1,50 @@
+@page "/sign-in"
+@inject AccountState Account
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in – Konflikt '47 Kompanion</PageTitle>
+
+<h1 class="h2">Sign in</h1>
+
+<form class="account-form" @onsubmit="SubmitAsync">
+    <div>
+        <label class="form-label" for="email">Email</label>
+        <input id="email" type="email" class="form-control" autocomplete="username" required @bind="email" />
+    </div>
+    <div>
+        <label class="form-label" for="password">Password</label>
+        <input id="password" type="password" class="form-control" autocomplete="current-password" required @bind="password" />
+    </div>
+    <p class="form-error" role="alert">@error</p>
+    <button type="submit" class="btn btn-accent" disabled="@busy">Sign in</button>
+</form>
+
+<p class="mt-4 text-body-secondary">Accounts are by invitation. If you have an invite link, open it to create yours.</p>
+
+@code {
+    [SupplyParameterFromQuery]
+    private string? ReturnTo { get; set; }
+
+    private string email = "";
+    private string password = "";
+    private string? error;
+    private bool busy;
+
+    private async Task SubmitAsync()
+    {
+        busy = true;
+        error = await Account.SignInAsync(new SignInRequest(email, password));
+        busy = false;
+        if (error is null)
+        {
+            Navigation.NavigateTo(SafeReturn(), replace: true);
+        }
+    }
+
+    // Only ever a page of this app: the address comes from a link that anyone could have written.
+    private string SafeReturn() =>
+        ReturnTo is { Length: > 0 } && Uri.TryCreate(new Uri(Navigation.BaseUri), ReturnTo, out var target)
+            && target.AbsoluteUri.StartsWith(Navigation.BaseUri, StringComparison.Ordinal)
+                ? target.AbsoluteUri
+                : "units";
+}

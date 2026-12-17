@@ -18,7 +18,7 @@ DATABASE_URL=postgresql://kompanion:kompanion@localhost:5433/kompanion dotnet ru
 
 Loading replaces that army list and leaves the others alone. Nothing is loaded if there were any warnings. The app creates the tables when it starts, so start the matching version of the app first.
 
-`data/` is not in Git. Every page of the army lists says "Permission to download and/or print for personal use only. © Copyright Warlord Games". For the same reason, do not show unit data to visitors who are not signed in.
+`data/` is not in Git. Every page of the army lists says "Permission to download and/or print for personal use only. © Copyright Warlord Games". For the same reason, the API only serves unit data to signed-in players. Keep it that way.
 
 ## What it extracts
 

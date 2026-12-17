@@ -1,5 +1,5 @@
 using System.Reflection;
-using Kompanion.Client.Contracts;
+using Kompanion.Core.Contracts;
 using Kompanion.Data;
 
 namespace Kompanion.Api;

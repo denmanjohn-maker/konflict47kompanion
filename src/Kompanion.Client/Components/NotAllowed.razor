@@ -1,0 +1,25 @@
+@inject NavigationManager Navigation
+
+@* A signed-in player who opens the owner's page stays signed in and is told why it is empty. *@
+@if (signedIn)
+{
+    <h1 class="h2">Only the owner can open this page</h1>
+    <p><a href="units">Go to units</a></p>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private bool signedIn;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        signedIn = (await Authentication).User.Identity?.IsAuthenticated == true;
+        if (!signedIn)
+        {
+            var here = Navigation.ToBaseRelativePath(Navigation.Uri);
+            Navigation.NavigateTo($"sign-in?returnTo={Uri.EscapeDataString(here)}", replace: true);
+        }
+    }
+}

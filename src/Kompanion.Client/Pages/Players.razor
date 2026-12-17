@@ -1,0 +1,136 @@
+@page "/players"
+@attribute [Authorize(Policy = AccountState.OwnerPolicy)]
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+
+<PageTitle>Players – Konflikt '47 Kompanion</PageTitle>
+
+<h1 class="h2">Players</h1>
+
+<p class="form-error" role="alert">@error</p>
+
+<form class="invite-form" @onsubmit="CreateAsync">
+    <div class="flex-grow-1">
+        <label class="form-label" for="for">Invite a player</label>
+        <input id="for" class="form-control" maxlength="100" placeholder="Their name" required @bind="name" />
+    </div>
+    <button type="submit" class="btn btn-accent">Create invite</button>
+</form>
+
+@if (link is not null)
+{
+    <div class="panel mt-3" role="status">
+        <label class="form-label" for="link">Send this link to @linkFor. It works once, for 14 days, and is only shown now.</label>
+        <div class="invite-form">
+            <input id="link" class="form-control flex-grow-1" readonly value="@link" />
+            <button type="button" class="btn btn-outline-light" @onclick="CopyAsync">@(copied ? "Copied" : "Copy link")</button>
+        </div>
+    </div>
+}
+
+@if (invites is { Count: > 0 })
+{
+    <h2 class="h5 mt-5">Invites not used yet</h2>
+    <ul class="row-list">
+        @foreach (var invite in invites)
+        {
+            <li @key="invite.Id">
+                <span>@invite.For <small class="text-body-secondary">until @invite.ExpiresAt.ToLocalTime().ToString("d MMMM")</small></span>
+                <button type="button" class="btn btn-outline-light" @onclick="() => CancelAsync(invite)">Cancel invite</button>
+            </li>
+        }
+    </ul>
+}
+
+@if (players is not null)
+{
+    <h2 class="h5 mt-5">Accounts</h2>
+    <ul class="row-list">
+        @foreach (var player in players)
+        {
+            <li @key="player.Id">
+                <span>@player.Email @if (player.IsOwner) { <small class="text-body-secondary ms-2">owner</small> }</span>
+                @if (!player.IsOwner)
+                {
+                    @if (removing == player.Id)
+                    {
+                        <span class="d-flex gap-2">
+                            <button type="button" class="btn btn-danger" @onclick="() => RemoveAsync(player)">Remove for good</button>
+                            <button type="button" class="btn btn-outline-light" @onclick="() => removing = null">Keep</button>
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-outline-light" @onclick="() => removing = player.Id">Remove</button>
+                    }
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<InviteResponse>? invites;
+    private List<PlayerResponse>? players;
+    private string name = "";
+    private string? link;
+    private string? linkFor;
+    private bool copied;
+    private string? removing;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        (invites, error) = await Http.SendAsync<List<InviteResponse>>(HttpMethod.Get, "api/invites");
+        if (error is null)
+        {
+            (players, error) = await Http.SendAsync<List<PlayerResponse>>(HttpMethod.Get, "api/players");
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        (var created, error) = await Http.SendAsync<CreatedInviteResponse>(HttpMethod.Post, "api/invites", new CreateInviteRequest(name));
+        if (created is not null)
+        {
+            link = $"{Navigation.BaseUri}register#{created.Code}";
+            linkFor = created.Invite.For;
+            copied = false;
+            name = "";
+            (invites ??= []).Add(created.Invite);
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", link);
+            copied = true;
+        }
+        catch (JSException)
+        {
+            error = "The browser did not allow copying. Select the link and copy it yourself.";
+        }
+    }
+
+    private async Task CancelAsync(InviteResponse invite)
+    {
+        error = await Http.SendAsync(HttpMethod.Delete, $"api/invites/{invite.Id}");
+        if (error is null)
+        {
+            invites!.Remove(invite);
+        }
+    }
+
+    private async Task RemoveAsync(PlayerResponse player)
+    {
+        error = await Http.SendAsync(HttpMethod.Delete, $"api/players/{player.Id}");
+        removing = null;
+        if (error is null)
+        {
+            players!.Remove(player);
+        }
+    }
+}

@@ -1,19 +1,32 @@
 using System.Text.Json;
+using Kompanion.Core.Catalog;
+using Kompanion.Data.Accounts;
 using Kompanion.Data.Catalog;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Kompanion.Data;
 
-public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : DbContext(options)
+public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : IdentityUserContext<Player>(options), IDataProtectionKeyContext
 {
     public DbSet<ImportedArmyList> ArmyLists => Set<ImportedArmyList>();
 
     public DbSet<Unit> Units => Set<Unit>();
 
+    public DbSet<Invite> Invites => Set<Invite>();
+
+    /// <summary>The keys that protect sign-in cookies, kept here so a redeploy does not sign everyone out.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Invite>().HasIndex(i => i.CodeHash).IsUnique();
+
         modelBuilder.Entity<Unit>(unit =>
         {
             unit.Property<string>(ArmyListId);
