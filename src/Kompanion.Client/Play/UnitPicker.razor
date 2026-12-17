@@ -1,0 +1,30 @@
+@using Kompanion.Core.Play
+
+<label class="form-label d-block mt-3" for="add-search">Add your units</label>
+<input id="add-search" type="search" class="form-control picker-search" placeholder="Search units" autocomplete="off" @bind="search" @bind:event="oninput" />
+
+<ul class="row-list picker-results">
+    @foreach (var unit in Army.Units.Where(u => u.Name.Contains(search, StringComparison.OrdinalIgnoreCase)))
+    {
+        <li @key="unit.Id">
+            <span>@unit.Name</span>
+            <span class="d-flex flex-wrap gap-2">
+                @foreach (var profile in unit.Profiles)
+                {
+                    <button type="button" class="btn btn-outline-light" aria-label="Add @unit.Name, @profile.Quality"
+                            @onclick="() => OnAdd.InvokeAsync((unit, profile.Quality))">@profile.Quality</button>
+                }
+            </span>
+        </li>
+    }
+</ul>
+
+@code {
+    private string search = "";
+
+    [Parameter, EditorRequired]
+    public required ArmyList Army { get; set; }
+
+    [Parameter]
+    public EventCallback<(Unit Unit, string Quality)> OnAdd { get; set; }
+}

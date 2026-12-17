@@ -1,0 +1,24 @@
+@using Kompanion.Core.Reminders
+
+@if (Reminders.Count == 0)
+{
+    <p class="text-body-secondary">Nothing to remember here.</p>
+}
+else
+{
+    <ul class="reminders">
+        @foreach (var reminder in Reminders)
+        {
+            <li class="@(reminder.Important ? "important" : null)">
+                <strong>@reminder.Title</strong>
+                <span>@reminder.Text</span>
+                <small>@reminder.Source</small>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Reminder> Reminders { get; set; }
+}

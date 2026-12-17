@@ -1,6 +1,52 @@
 @page "/rules"
+@attribute [Authorize]
+@using Kompanion.Core.Reminders
+@inject ReminderEngine Engine
 
 <PageTitle>Rules – Konflikt '47 Kompanion</PageTitle>
 
 <h1 class="h2">Rules</h1>
-<p>Not built yet. This is where you will look up special rules and weapons.</p>
+<p>Every reminder the app can show, in our own words. If one looks wrong, trust the official document it names.</p>
+
+<label class="form-label" for="search">Search reminders</label>
+<input id="search" type="search" class="form-control picker-search" autocomplete="off" @bind="search" @bind:event="oninput" />
+
+@foreach (var group in Groups)
+{
+    <section @key="group.Key" class="unit-group">
+        <h2 class="h5">@group.Key</h2>
+        <ReminderList Reminders="group.Select(r => new Reminder(r.Title, r.Text, ReminderEngine.Describe(r.Source, null), false)).Distinct().ToList()" />
+    </section>
+}
+
+@if (!Groups.Any())
+{
+    <p class="mt-4">No reminders match “@search”.</p>
+}
+
+@code {
+    private string search = "";
+
+    private List<IGrouping<string, ReminderRule>> Groups => Engine.Rules
+        .Where(r => search.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .All(w => r.Title.Contains(w, StringComparison.OrdinalIgnoreCase) || r.Text.Contains(w, StringComparison.OrdinalIgnoreCase)))
+        .GroupBy(Group)
+        .OrderBy(g => g.Key != "Everyone").ThenBy(g => g.Key)
+        .ToList();
+
+    private static string Group(ReminderRule rule) => rule.When switch
+    {
+        { Enhancement: not null } => "Rift enhancements",
+        { Armies: [var army] } => army switch
+        {
+            "axis" => "Axis",
+            "british-commonwealth" => "British Commonwealth",
+            "japan" => "Empire of Japan",
+            "soviet" => "Soviet Bloc",
+            "usa" => "United States",
+            _ => army,
+        },
+        { Rule: not null } or { WeaponAbility: not null } => "Special rules and Rift weapons",
+        _ => "Everyone",
+    };
+}
