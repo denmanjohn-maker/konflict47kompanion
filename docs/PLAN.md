@@ -93,8 +93,8 @@ One canonical address; every other name redirects to it. Railway then needs only
 
 | Zone | Name | Type | Content | Proxied | Purpose | Status |
 |---|---|---|---|---|---|---|
-| konflikt47kompanion.net | `@` | CNAME | Railway target | yes | main address | to add after first deploy |
-| konflikt47kompanion.net | `_railway-verify` | TXT | value from Railway | — | domain ownership | to add after first deploy |
+| konflikt47kompanion.net | `@` | CNAME | Railway target | yes | main address | done |
+| konflikt47kompanion.net | `_railway-verify` | TXT | value from Railway | — | domain ownership | done |
 | konflikt47kompanion.net | `www` | CNAME | konflikt47kompanion.net | yes | redirects to main | done |
 | konflikt47kompanion.net | `app` | CNAME | konflikt47kompanion.net | yes | redirects to main | done |
 | jdtechprojects.net | `k47` | CNAME | konflikt47kompanion.net | yes | redirects to main | done |

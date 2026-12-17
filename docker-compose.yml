@@ -11,14 +11,14 @@ services:
         condition: service_healthy
 
   db:
-    image: postgres:17
+    image: postgres:18
     environment:
       # Local development only.
       POSTGRES_USER: kompanion
       POSTGRES_PASSWORD: kompanion
       POSTGRES_DB: kompanion
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kompanion"]
       interval: 2s
