@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+
+<header class="site-header">
+    <div class="container d-flex flex-wrap align-items-center column-gap-4">
+        <a class="site-title py-2" href="">Konflikt '47 Kompanion</a>
+        <nav class="site-nav nav flex-nowrap" aria-label="Main">
+            <NavLink class="nav-link" href="lists">Lists</NavLink>
+            <NavLink class="nav-link" href="play">Play</NavLink>
+            <NavLink class="nav-link" href="rules">Rules</NavLink>
+            <NavLink class="nav-link" href="campaigns">Campaigns</NavLink>
+        </nav>
+    </div>
+</header>
+
+<main class="container py-4 flex-grow-1">
+    @Body
+</main>
+
+<footer class="container py-3 small text-body-secondary">
+    Unofficial fan project, not affiliated with or endorsed by Warlord Games.
+</footer>

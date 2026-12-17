@@ -100,10 +100,10 @@ One canonical address; every other name redirects to it. Railway then needs only
 | jdtechprojects.net | `k47` | CNAME | konflikt47kompanion.net | yes | redirects to main | done |
 | jdtechprojects.net | `kompanion` | CNAME | konflikt47kompanion.net | yes | redirects to main | done |
 
-Still to do in Cloudflare:
+Already in place in Cloudflare:
 
-- One **Single Redirect rule per zone**: when the host is one of that zone's short names, redirect (301) to `https://konflikt47kompanion.net` keeping the path and query string. Without these rules a short name reaches Railway under a hostname Railway does not know.
-- SSL/TLS mode **Full** on both zones (already set).
+- One **Single Redirect rule per zone**, sending that zone's short names to `https://konflikt47kompanion.net` (301) with the path and query string kept. Details are in [DNS.md](DNS.md).
+- SSL/TLS mode **Full** on both zones.
 
 Check once everything is in place:
 
@@ -112,28 +112,7 @@ Check once everything is in place:
 
 ## Roadmap after step 1
 
-2. **Data mining** — `Kompanion.Importer` console tool. A manifest of the official PDF addresses and edition dates → download → text extraction (UglyToad.PdfPig) → per-faction parsers → `data/extracted/<faction>.json` committed to the repo. Parser warnings are listed for manual correction. United States first, then the other four factions.
-3. **Catalog and accounts** — data model (`Faction`, `UnitProfile`, `Weapon`, `SpecialRule`, each carrying its source document and edition date), migrations, seeding from the committed JSON, sign-in, and reference browser pages.
-4. **Rules-reminder engine** — `Kompanion.Core`. Reminder rules are data:
-
-   ```json
-   {
-     "id": "order-test-when-pinned",
-     "trigger": "UnitActivating",
-     "when": { "pinsAtLeast": 1 },
-     "text": "This unit has pins: it must pass an order test before acting.",
-     "source": { "doc": "Quick Reference", "page": 0 },
-     "severity": "important"
-   }
-   ```
-
-   - Triggers: `TurnStart`, `DieDrawn`, `UnitActivating`, `OrderGiven`, `Shooting`, `TakingHits`, `Assault`, `MoraleCheck`, `TurnEnd`.
-   - Conditions: unit has a named special rule, unit type, order given, pin count, down, damaged, faction.
-   - A pure function takes the game state, the event and the active unit and returns the reminders to show. A unit's special rules surface automatically at the steps they apply to.
-   - The example above is illustrative; real entries carry the correct page reference.
-5. **Army list builder** — lists, entries and options, live points and platoon-slot validation, print view.
-6. **In-game tracker** — order dice, pins, casualties, round tracking, an append-only event log, and the reminder panel driven by step 4.
-7. **Rules quick reference and campaign/game log.**
+See [ROADMAP.md](ROADMAP.md).
 
 ## How step 1 is verified
 

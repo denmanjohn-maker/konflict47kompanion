@@ -1,0 +1,65 @@
+@page "/"
+@using Kompanion.Client.Contracts
+@inject HttpClient Http
+
+<PageTitle>Konflikt '47 Kompanion</PageTitle>
+
+<h1 class="h2">The rules that matter, when they matter</h1>
+<p class="lead">
+    A companion for Konflikt '47 that will remind you, turn by turn, which rules apply to the unit in front of you.
+</p>
+<p>
+    The game features are still being built. Until then, the rules and army lists are free from
+    <a href="https://www.konflikt47.com/rift">the official Konflikt '47 site</a>.
+</p>
+
+<section class="panel mt-4" aria-labelledby="status-heading">
+    <h2 id="status-heading" class="h5">System status</h2>
+    @if (status is not null)
+    {
+        <dl class="status-list">
+            <dt>API</dt>
+            <dd>Online</dd>
+            <dt>Database</dt>
+            <dd>@DatabaseText(status.Database)</dd>
+            <dt>Version</dt>
+            <dd>@status.Version@(status.Commit is null ? "" : $" ({status.Commit})")</dd>
+        </dl>
+    }
+    else if (failed)
+    {
+        <p class="mb-2">The API did not answer. Check your connection and try again.</p>
+        <button type="button" class="btn btn-outline-light" @onclick="LoadAsync">Try again</button>
+    }
+    else
+    {
+        <p class="mb-0">Checking…</p>
+    }
+</section>
+
+@code {
+    private StatusResponse? status;
+    private bool failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        failed = false;
+        try
+        {
+            status = await Http.GetFromJsonAsync<StatusResponse>("api/status");
+        }
+        catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException)
+        {
+            failed = true;
+        }
+    }
+
+    private static string DatabaseText(DatabaseStatus database) => database switch
+    {
+        DatabaseStatus.Connected => "Connected",
+        DatabaseStatus.NotConfigured => "Not set up yet",
+        _ => "Not reachable",
+    };
+}

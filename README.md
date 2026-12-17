@@ -1,0 +1,58 @@
+# Konflikt '47 Kompanion
+
+A web companion for the tabletop game Konflikt '47. Its main job will be to remind players, turn by turn, which rules apply to the unit they are activating. Around that: an army list builder, an in-game tracker, a rules reference and a campaign log.
+
+**Status:** scaffold only. The app runs and reports its health; no game features exist yet. See the [plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md).
+
+The official rules and army lists are free at <https://www.konflikt47.com/rift>.
+
+## Run it
+
+With Docker, including a Postgres database:
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:8080>.
+
+With the .NET SDK (10 or later), without a database:
+
+```bash
+dotnet run --project src/Kompanion.Api
+```
+
+Then open <http://localhost:5169>. To use a database, set `DATABASE_URL` to a `postgresql://user:password@host:port/database` address first.
+
+Run the tests:
+
+```bash
+dotnet test
+```
+
+## Addresses
+
+| Path | What it is |
+|---|---|
+| `/` | The app |
+| `/api/status` | Version, and whether the database is reachable |
+| `/health` | Health check; fails if a configured database is unreachable |
+| `/scalar` | API reference (development only) |
+
+## Settings
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | Postgres address. Without it the app runs with no database. |
+| `PORT` | Port to listen on. Railway sets it; the container uses 8080 otherwise. |
+
+## Deploy to Railway
+
+1. Create a project from this GitHub repository. Railway builds the `Dockerfile` using the settings in `railway.json`.
+2. Add a PostgreSQL service to the project.
+3. On the app service, set `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`.
+4. Under Settings → Networking, generate a domain, or add a custom one as described in [DNS](docs/DNS.md).
+
+## Rights
+
+This is an unofficial fan project, not affiliated with or endorsed by Warlord Games. Konflikt '47 and its rules are the property of Warlord Games.
