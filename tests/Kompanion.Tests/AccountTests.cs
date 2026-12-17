@@ -146,7 +146,7 @@ public class AccountTests : IAsyncLifetime
     public async Task Units_are_only_served_to_signed_in_players()
     {
         var owner = await OwnerAsync();
-        var badger = new Unit("badger", "Badger", 3, "Beasts", null, "Beast", null, null, ["Claw"], [], [new Profile("Regular", 5, "4+", 9)], [], null, null, [], [], null, null);
+        var badger = new Unit("badger", "Badger", 3, "Beasts", null, "Beast", null, null, ["Claw"], [], [], [new Profile("Regular", 5, "4+", 9)], [], null, null, [], [], null, null);
         await InDatabaseAsync(db => CatalogLoader.LoadAsync(
             db, new ArmyList("beasts", "Test Beasts", new SourceDocument("https://example.com", "First", "abc"), [badger]), DateTimeOffset.UtcNow));
 

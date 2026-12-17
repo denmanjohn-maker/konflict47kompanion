@@ -15,6 +15,7 @@ public record Unit(
     string? Composition,
     string? BaseSize,
     IReadOnlyList<string> StandardWeapons,
+    IReadOnlyList<WeaponProfile> WeaponProfiles,
     IReadOnlyList<Movement> Movement,
     IReadOnlyList<Profile> Profiles,
     IReadOnlyList<SpecialRule> SpecialRules,
@@ -25,12 +26,15 @@ public record Unit(
     string? Transport,
     string? Tow);
 
+/// <summary>A weapon described in the army list itself instead of the rulebook. Values are as printed.</summary>
+public record WeaponProfile(string Weapon, string Range, string Shots, string Pen, string SpecialRules);
+
 /// <param name="When">The condition for this rate, such as "Using Flight". Null when there is only one rate.</param>
 public record Movement(string? When, string Advance, string Run);
 
 public record Profile(string Quality, int Points, string DamageValue, int MoraleValue);
 
-/// <param name="UnitSpecific">The unit's own page adds to or defines this rule, so it has to be read there.</param>
+/// <param name="UnitSpecific">The unit's own page adds to, limits or defines this rule, so it has to be read there.</param>
 public record SpecialRule(string Name, bool UnitSpecific);
 
 public record HeroStatistics(int Guts, int Luck, int RiftMastery);
@@ -50,4 +54,5 @@ public record UnitOption(string Text, string? Note, IReadOnlyList<OptionCost> Co
 /// <param name="Each">The cost is paid for every item added.</param>
 public record OptionCost(string? For, int Points, bool Each);
 
-public record OptionLimit(int Count, string Per);
+/// <param name="Per">What the limit counts within, such as "squad". Null when it is for the whole unit.</param>
+public record OptionLimit(int Count, string? Per);

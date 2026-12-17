@@ -12,7 +12,7 @@ public class ArmyListParserTests
 
         public PageBuilder Add(double y, double x, string text, TextStyle style)
         {
-            foreach (var word in text.Split(' '))
+            foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
                 words.Add(new Word(word, x, x + word.Length * 4, y, style));
                 x += word.Length * 4 + 3;
@@ -142,6 +142,78 @@ public class ArmyListParserTests
         Assert.Equal([new OptionCost(null, -4, false)], options[1].Costs);
         Assert.Equal([new OptionCost("Hat", 1, false), new OptionCost("Cape", 2, false)], options[2].Costs);
         Assert.Equal([new OptionCost(null, 5, true)], options[3].Costs);
+    }
+
+    [Fact]
+    public void Keeps_quality_costs_together_when_the_next_bullet_is_nearer()
+    {
+        var options = ParseOne(Unit()
+            .OptionsHead(500, withLimit: true)
+            .Add(485, 283, "Regular", TextStyle.ColumnHead).Add(485, 349, "9", TextStyle.Body)
+            .Option(478, "Additional Badgers", "", "3")
+            .Add(471, 283, "Veteran", TextStyle.ColumnHead).Add(471, 349, "12", TextStyle.Body)
+            .Option(466, "Replace Claw with Spoon", "+4", "1 per additional Keeper")).Options;
+
+        Assert.Equal([new OptionCost("Regular", 9, false), new OptionCost("Veteran", 12, false)], options[0].Costs);
+        Assert.Equal(new OptionLimit(3, null), options[0].Limit);
+        Assert.Equal([new OptionCost(null, 4, false)], options[1].Costs);
+        Assert.Equal(new OptionLimit(1, "additional Keeper"), options[1].Limit);
+    }
+
+    [Fact]
+    public void Reads_a_cost_that_changes_with_a_footnote()
+    {
+        var option = Assert.Single(ParseOne(Unit()
+            .OptionsHead(500, withLimit: false)
+            .Option(484, "Add Bells", "+4/+3*")
+            .Add(468, 340, "* +3 if Hat taken", TextStyle.Note)).Options);
+
+        Assert.Equal([new OptionCost(null, 4, false), new OptionCost("if Hat taken", 3, false)], option.Costs);
+        Assert.Null(option.Note);
+    }
+
+    [Fact]
+    public void Reads_a_weapon_table_under_an_option()
+    {
+        var unit = ParseOne(Unit()
+            .OptionsHead(500, withLimit: false)
+            .Option(484, "Replace Claw with Big Claw", "+4")
+            .Add(460, 119, "Type", TextStyle.Label).Add(460, 189, "Range", TextStyle.Label).Add(460, 265, "Shots", TextStyle.Label)
+            .Add(460, 341, "Pen", TextStyle.Label).Add(460, 419, "Special Rules", TextStyle.Label)
+            .Add(446, 98, "Big", TextStyle.Body).Add(436, 98, "Claw", TextStyle.Body)
+            .Add(441, 193, "30\"", TextStyle.Body).Add(441, 272, "1", TextStyle.Body).Add(441, 343, "+5", TextStyle.Body)
+            .Add(446, 379, "Team, Fixed,", TextStyle.Body).Add(436, 396, "Assault", TextStyle.Body));
+
+        Assert.Equal([new WeaponProfile("Big Claw", "30\"", "1", "+5", "Team, Fixed, Assault")], unit.WeaponProfiles);
+        Assert.Equal([new OptionCost(null, 4, false)], Assert.Single(unit.Options).Costs);
+    }
+
+    [Fact]
+    public void Reads_a_unit_printed_without_its_type()
+    {
+        var page = Unit().Build();
+        var type = page.Words.Where(w => Math.Abs(w.Y - 663) < 1 && w.X < 400).ToList();
+
+        var result = ArmyListParser.Parse([page with { Words = page.Words.Except(type).ToList() }]);
+
+        Assert.Empty(result.Warnings);
+        Assert.Equal(("1 Keeper and 2 Badgers", null), (Assert.Single(result.Units).UnitType, result.Units[0].Composition));
+    }
+
+    [Fact]
+    public void Records_fearless_when_only_the_morale_value_mentions_it()
+    {
+        var unit = ParseOne(Unit().Add(526, 260, "(Fearless)", TextStyle.Body));
+
+        Assert.Equal([new SpecialRule("Fearless", false)], unit.SpecialRules);
+    }
+
+    [Fact]
+    public void Warns_when_hero_statistics_are_unreadable()
+    {
+        var result = ArmyListParser.Parse([Unit().Section(500, "SPECIAL RULES").Section(500, "HERO STATISTICS", 302).Rule(484, "Fast").Build()]);
+
+        Assert.Contains(result.Warnings, w => w.Contains("hero statistics"));
     }
 
     [Fact]

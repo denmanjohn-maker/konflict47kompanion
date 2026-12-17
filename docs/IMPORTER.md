@@ -22,9 +22,11 @@ Loading replaces that army list and leaves the others alone. Nothing is loaded i
 
 ## What it extracts
 
-For each unit: points, damage value and morale by quality, movement, standard weapons, special rule names, hero statistics, Rift dice and effects, options and upgrades with their costs and limits, and the page number.
+For each unit: points, damage value and morale by quality, movement, standard weapons, profiles of weapons described in the list itself, special rule names, hero statistics, Rift dice and effects, options and upgrades with their costs and limits, and the page number.
 
 It leaves out background text and the wording of rules. A special rule marked `unitSpecific` has wording on the unit's page that the app should point to.
+
+It covers all five factions: `axis`, `british-commonwealth`, `japan`, `soviet` and `usa`.
 
 ## How it works
 
@@ -34,7 +36,6 @@ Anything that does not fit is printed as a warning and the command exits with an
 
 ## Not covered yet
 
-- The other four factions. Add each to `content/sources.json` and work through its warnings.
 - Army special rules and special platoons, which are laid out differently from unit entries.
 
 ## When a new edition comes out

@@ -26,7 +26,7 @@ public class CatalogLoaderTests : IAsyncLifetime
 
     private static Unit Badger(string id, int points = 50) => new(
         id, "Rocket Badger", 3, "Beasts", null, "Beast Team", "2 Badgers", "40mm",
-        ["1x Rocket"], [new Movement(null, "6\"", "12\"")], [new Profile("Regular", points, "4+", 9)],
+        ["1x Rocket"], [new WeaponProfile("Rocket", "12\"", "1", "+3", "Assault")], [new Movement(null, "6\"", "12\"")], [new Profile("Regular", points, "4+", 9)],
         [new SpecialRule("Grumpy", true)], null, new RiftUnit(null, 1, null, ["Dig In!"], null, "Lose Fast"),
         [new UnitOption("Add Bells", null, [new OptionCost(null, 5, true)], false, new OptionLimit(2, "squad"))], [], null, null);
 

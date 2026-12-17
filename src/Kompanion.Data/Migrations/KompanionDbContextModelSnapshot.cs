@@ -16,7 +16,7 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217181108_AddAccounts";
+    public override string LastMigrationId => "20261217182910_AddWeaponProfiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -92,6 +92,10 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text");
 
                 b.Property<string>("Upgrades")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("WeaponProfiles")
                     .IsRequired()
                     .HasColumnType("jsonb");
 

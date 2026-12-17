@@ -1,6 +1,30 @@
 {
   "armyLists": [
     {
+      "id": "axis",
+      "faction": "Axis",
+      "edition": "December 2026",
+      "url": "https://warlord-community.warlordgames.com/wp-content/uploads/2026/12/K47_Army-List_Axis_DEC_2026.pdf"
+    },
+    {
+      "id": "british-commonwealth",
+      "faction": "British Commonwealth",
+      "edition": "December 2026",
+      "url": "https://warlord-community.warlordgames.com/wp-content/uploads/2026/12/K47_Army-List_British-Commonwealth_DEC_2026.pdf"
+    },
+    {
+      "id": "japan",
+      "faction": "Empire of Japan",
+      "edition": "December 2026",
+      "url": "https://warlord-community.warlordgames.com/wp-content/uploads/2026/12/K47_Army-List_Japan_DEC_2026.pdf"
+    },
+    {
+      "id": "soviet",
+      "faction": "Soviet Bloc",
+      "edition": "December 2026",
+      "url": "https://warlord-community.warlordgames.com/wp-content/uploads/2026/12/K47_Army-List_Soviet_DEC_2026.pdf"
+    },
+    {
       "id": "usa",
       "faction": "United States",
       "edition": "December 2026",

@@ -47,11 +47,13 @@ public static class PdfReader
         return name switch
         {
             "RustCore-Stamp" when size >= 30 => TextStyle.Category,
-            "RustCore-Clean" when size >= 18 => TextStyle.Heading,
+            "RustCore-Clean" when size >= 14 => TextStyle.Heading,
+            // A few bullets are set in the heading typeface.
+            "RustCore-Clean" when size < 12 => TextStyle.Body,
             "Veneer-TwoRegular" when size < 14 => TextStyle.Section,
             "AlbertanPro-SemiBold" when size < 10 => TextStyle.Label,
             "AlbertanPro-SemiBdIt" => TextStyle.ColumnHead,
-            "AlbertanPro" or "AlbertanPro-Light" when size < 10 => TextStyle.Body,
+            "AlbertanPro" or "AlbertanPro-Light" or "AlbertanPro-Book" when size < 10 => TextStyle.Body,
             "AlbertanPro-MediumIt" => TextStyle.Note,
             "AlbertanPro-Italic" when size is > 8 and < 10 => TextStyle.Background,
             _ => TextStyle.Other,
