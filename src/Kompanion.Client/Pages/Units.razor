@@ -6,7 +6,18 @@
 
 <PageTitle>Units – Konflikt '47 Kompanion</PageTitle>
 
-<h1 class="h2">@(list?.Faction ?? "Units")</h1>
+<div data-army="@list?.Id">
+<header class="page-head">
+    @if (list is not null)
+    {
+        <ArmyEmblem Army="@list.Id" />
+    }
+    <h1>@(list?.Faction ?? "Units")</h1>
+    @if (list is not null)
+    {
+        <p>@list.Units.Count units, @list.Source.Edition</p>
+    }
+</header>
 
 @if (failed)
 {
@@ -30,15 +41,7 @@ else
     <div class="unit-tools">
         @if (summaries!.Count > 1)
         {
-            <div>
-                <label class="form-label" for="faction">Army</label>
-                <select id="faction" class="form-select" value="@list.Id" @onchange="ChangeList">
-                    @foreach (var summary in summaries)
-                    {
-                        <option value="@summary.Id">@summary.Faction</option>
-                    }
-                </select>
-            </div>
+            <ArmyPicker Armies="summaries" Selected="@list.Id" OnPick="@(id => Navigation.NavigateTo($"units/{id}"))" />
         }
         <div class="flex-grow-1">
             <label class="form-label" for="search">Search by name, type, weapon or rule</label>
@@ -54,7 +57,7 @@ else
     @foreach (var category in Matches.GroupBy(u => u.Category))
     {
         <section @key="category.Key" class="unit-group">
-            <h2 class="h5">@category.Key</h2>
+            <h2 class="category"><Icon Name="@category.Key" /> @category.Key</h2>
             <ul class="unit-rows">
                 @foreach (var unit in category)
                 {
@@ -72,6 +75,7 @@ else
 
     <SourceNote List="list" />
 }
+</div>
 
 @code {
     [Parameter]
@@ -100,8 +104,6 @@ else
         (list, failed) = (loaded.Value, loaded.Failed);
         missing = list is null && !failed;
     }
-
-    private void ChangeList(ChangeEventArgs e) => Navigation.NavigateTo($"units/{e.Value}");
 
     private List<Unit> Matches
     {

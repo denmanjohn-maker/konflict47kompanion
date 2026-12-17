@@ -2,7 +2,7 @@
 @using Kompanion.Core.Reminders
 @inject ReminderEngine Engine
 
-<h2 class="h4">@Name</h2>
+<h2 class="unit-panel-name"><Icon Name="@Unit.Category" /> @Name</h2>
 <p class="text-body-secondary mb-3">
     @State.Quality, damage value @Profile?.DamageValue, morale @Profile?.MoraleValue.
     <a href="units/@ArmyListId/@Unit.Id">All its details</a>
@@ -55,7 +55,7 @@
 else if (State.Order is { } given)
 {
     <p class="d-flex flex-wrap align-items-center gap-3 mb-0">
-        <span>Order: <strong>@given</strong></span>
+        <span class="given-order"><span class="order-die"><Icon Name="@given.ToString()" /></span> <strong>@given</strong></span>
         <button type="button" class="btn btn-outline-light" @onclick="() => Change(State with { Order = null }, Moment.BeforeOrder)">Put the die back</button>
         @if (given == Order.Ambush)
         {

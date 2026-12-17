@@ -1,0 +1,20 @@
+<div class="army-picker" role="group" aria-label="Army">
+    @foreach (var army in Armies)
+    {
+        <button type="button" data-army="@army.Id" class="@(army.Id == Selected ? "active" : null)" aria-pressed="@(army.Id == Selected ? "true" : "false")" @onclick="() => OnPick.InvokeAsync(army.Id)">
+            <ArmyEmblem Army="@army.Id" />
+            <span>@army.Faction</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<ArmyListSummary> Armies { get; set; }
+
+    [Parameter]
+    public string? Selected { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnPick { get; set; }
+}

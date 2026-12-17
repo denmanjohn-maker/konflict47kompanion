@@ -21,19 +21,16 @@ else if (summaries is null)
 }
 else if (Game is null || army is null)
 {
-    <h1 class="h2">Start a game</h1>
+    <h1>Start a game</h1>
     <p>Choose your army, then add the units you are playing. Kompanion tracks your side and reminds you of the rules that matter for each unit.</p>
-    <div class="army-choice">
-        @foreach (var summary in summaries)
-        {
-            <button type="button" class="btn btn-outline-light" @onclick="() => StartAsync(summary.Id)">@summary.Faction</button>
-        }
-    </div>
+    <ArmyPicker Armies="summaries" OnPick="StartAsync" />
 }
 else
 {
+    <div data-army="@Game.ArmyListId">
     <div class="play-bar">
-        <h1 class="h3 mb-0">@(choosing ? army.Faction : $"Turn {Game.Turn}")</h1>
+        <ArmyEmblem Army="@Game.ArmyListId" />
+        <h1>@(choosing ? army.Faction : $"Turn {Game.Turn}")</h1>
         @if (!choosing)
         {
             <span role="status">@Game.StillToAct still to act</span>
@@ -122,9 +119,16 @@ else
                             else
                             {
                                 <button type="button" class="unit-button @(selected == state.Id ? "active" : null)" aria-pressed="@(selected == state.Id ? "true" : "false")" @onclick="() => selected = state.Id">
+                                    <Icon Name="@units[state.UnitId].Category" />
                                     <span class="unit-row-name">@NameOf(state)</span>
                                     <span class="unit-facts">@Facts(state)</span>
-                                    <span class="unit-order @(state.Order is null ? "waiting" : null)">@(state.Order?.ToString() ?? "To act")</span>
+                                    <span class="unit-order @(state.Order is null ? "waiting" : null)">
+                                        @if (state.Order is { } given)
+                                        {
+                                            <span class="order-die"><Icon Name="@given.ToString()" /></span>
+                                        }
+                                        @(state.Order?.ToString() ?? "To act")
+                                    </span>
                                 </button>
                             }
                         </li>
@@ -148,6 +152,7 @@ else
             </div>
         </div>
     }
+    </div>
 }
 
 @code {
