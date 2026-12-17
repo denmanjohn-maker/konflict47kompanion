@@ -12,6 +12,9 @@ services:
 
   db:
     image: postgres:18
+    ports:
+      # Reachable from this machine only, for the importer.
+      - "127.0.0.1:5433:5432"
     environment:
       # Local development only.
       POSTGRES_USER: kompanion

@@ -24,13 +24,19 @@ dotnet run --project src/Kompanion.Api
 
 Then open <http://localhost:5169>. To use a database, set `DATABASE_URL` to a `postgresql://user:password@host:port/database` address first.
 
-Run the tests:
+Run the tests (Docker must be running, because some of them start a Postgres container):
 
 ```bash
 dotnet test
 ```
 
 The app needs a current browser (it uses recent WebAssembly features) and either HTTPS or `localhost`.
+
+Import unit data from an official army list (see [the importer](docs/IMPORTER.md)):
+
+```bash
+dotnet run --project src/Kompanion.Importer -- usa
+```
 
 ## Addresses
 
@@ -46,6 +52,7 @@ The app needs a current browser (it uses recent WebAssembly features) and either
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | Postgres address. Without it the app runs with no database. |
+| `MigrateOnStartup` | Set to `false` to stop the app updating the database schema when it starts. |
 | `PORT` | Port to listen on. Railway sets it; the container uses 8080 otherwise. |
 
 ## Deploy to Railway

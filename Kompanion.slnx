@@ -3,6 +3,7 @@
     <Project Path="src/Kompanion.Api/Kompanion.Api.csproj" />
     <Project Path="src/Kompanion.Client/Kompanion.Client.csproj" />
     <Project Path="src/Kompanion.Data/Kompanion.Data.csproj" />
+    <Project Path="src/Kompanion.Importer/Kompanion.Importer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Kompanion.Tests/Kompanion.Tests.csproj" />
