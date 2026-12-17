@@ -1,0 +1,46 @@
+@using Kompanion.Core.Play
+
+<section class="dice-draw" aria-labelledby="draw-heading">
+    <div class="dice-draw-text">
+        <h2 id="draw-heading" class="stencil">What will you order?</h2>
+        <p>Every turn runs on the Dice Bag. Draw one, or tap an order to see what it does.</p>
+        <button type="button" class="btn btn-accent" @onclick="Draw">Draw a die</button>
+    </div>
+
+    <div class="drawn" role="status">
+        @* A new key restarts the animation, even when the same order comes up twice. *@
+        <span @key="draws" class="order-die large @(draws > 0 ? "rolled" : null)"><Icon Name="@order.ToString()" /></span>
+        <p><strong class="stencil">@order</strong>@Meaning[order]</p>
+    </div>
+
+    <div class="dice-row" role="group" aria-label="Orders">
+        @foreach (var option in Enum.GetValues<Order>())
+        {
+            <button type="button" class="@(option == order ? "active" : null)" aria-pressed="@(option == order ? "true" : "false")" @onclick="() => order = option">
+                <span class="order-die"><Icon Name="@option.ToString()" /></span>
+                @option
+            </button>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly Dictionary<Order, string> Meaning = new()
+    {
+        [Order.Fire] = "Stand still and shoot at full effect.",
+        [Order.Advance] = "Move, then shoot with a penalty for firing on the move.",
+        [Order.Run] = "Move at double speed or assault. No shooting.",
+        [Order.Ambush] = "Wait, then interrupt an enemy as it moves.",
+        [Order.Rally] = "Stop and shake off every Pin Marker.",
+        [Order.Down] = "Hit the dirt for a better cover save.",
+    };
+
+    private Order order = Order.Advance;
+    private int draws;
+
+    private void Draw()
+    {
+        order = Random.Shared.GetItems(Enum.GetValues<Order>(), 1)[0];
+        draws++;
+    }
+}

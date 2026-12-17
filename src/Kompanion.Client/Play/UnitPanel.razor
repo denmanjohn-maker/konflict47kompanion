@@ -68,7 +68,7 @@ else
     <div class="orders" role="group" aria-label="Give an order">
         @foreach (var option in Enum.GetValues<Order>())
         {
-            <button type="button" class="btn btn-outline-light" @onclick="() => GiveAsync(option)">@option</button>
+            <button type="button" class="btn btn-outline-light" @onclick="() => GiveAsync(option)"><Icon Name="@option.ToString()" /> @option</button>
         }
     </div>
 }
