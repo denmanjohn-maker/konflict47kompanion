@@ -1,0 +1,83 @@
+@using Kompanion.Core.Forces
+
+<div class="choice-row">
+    <span>Quality</span>
+    <span class="d-flex flex-wrap gap-2" role="group" aria-label="Quality">
+        @foreach (var profile in Unit.Profiles)
+        {
+            <button type="button" class="btn @(profile.Quality == Entry.Quality ? "btn-accent" : "btn-outline-light")" aria-pressed="@(profile.Quality == Entry.Quality ? "true" : "false")"
+                    @onclick="() => OnChange.InvokeAsync(Entry with { Quality = profile.Quality })">@profile.Quality</button>
+        }
+    </span>
+</div>
+
+@foreach (var option in Result.Options)
+{
+    var text = option.Option.Text;
+    <div @key="text" class="choice-row @(option is { Unavailable: not null, Count: 0 } ? "unavailable" : null)">
+        <span>
+            @text
+            @if (option.Option.Note is { } note)
+            {
+                <small>@note</small>
+            }
+            @if (option.Unavailable is { } reason)
+            {
+                <small class="reason">@reason</small>
+            }
+            else
+            {
+                <small>@Price(option)</small>
+            }
+        </span>
+        @if (option.Variants.Count > 0)
+        {
+            <select class="form-select" aria-label="@text" value="@(option.Count > 0 ? option.Variant : "")" disabled="@Blocked(option)"
+                    @onchange="e => Choose(text, (string)e.Value! is { Length: > 0 } ? 1 : 0, (string)e.Value!)">
+                <option value="">None</option>
+                @foreach (var variant in option.Variants)
+                {
+                    <option value="@variant.For">@variant.For (@Signed(variant.Points))</option>
+                }
+            </select>
+        }
+        else if (option.Max > 1 || option.Option.Limit?.Count > 1 || option.Count > 1)
+        {
+            <Stepper Label="@text" Value="option.Count" Max="@(option.Unavailable is null ? option.Max : 0)" OnChange="count => Choose(text, count)" />
+        }
+        else
+        {
+            <input type="checkbox" class="form-check-input" aria-label="@text" checked="@(option.Count > 0)" disabled="@Blocked(option)" @onchange="e => Choose(text, (bool)e.Value! ? 1 : 0)" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required Unit Unit { get; set; }
+
+    [Parameter, EditorRequired]
+    public required ForceEntry Entry { get; set; }
+
+    [Parameter, EditorRequired]
+    public required EntryResult Result { get; set; }
+
+    [Parameter]
+    public EventCallback<ForceEntry> OnChange { get; set; }
+
+    private Task Choose(string option, int count, string? variant = null) => OnChange.InvokeAsync(Entry.Choose(option, count, variant));
+
+    // Something already chosen can always be taken off again.
+    private static bool Blocked(OptionResult option) => option is { Unavailable: not null, Count: 0 };
+
+    private static string Price(OptionResult option) => option switch
+    {
+        { Variants.Count: > 0 } => "",
+        { Cost: null } => "",
+        { WholeUnit: true } => $"{Signed(option.Cost.Value)} for the whole unit",
+        { Max: > 1 } => $"{Signed(option.Cost.Value)} each, up to {option.Max}",
+        _ => Signed(option.Cost.Value),
+    };
+
+    private static string Signed(int points) => points == 0 ? "Free" : points.ToString("+0;−0") + (Math.Abs(points) == 1 ? " pt" : " pts");
+}

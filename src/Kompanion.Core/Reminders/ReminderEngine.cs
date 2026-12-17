@@ -116,7 +116,7 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             return null;
         }
 
-        var ignoresPins = order == Order.Rally || unit.SpecialRules.Any(r => IsRule(r.Name, "Resourceful"));
+        var ignoresPins = order == Order.Rally || HasRule(unit, state, "Resourceful");
         return Math.Max(0, profile.MoraleValue - (ignoresPins ? 0 : state.Pins));
     }
 
@@ -127,6 +127,13 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             "Walkers" or "Vehicles" or "Transports & Tows" => UnitKind.Vehicle,
             _ => UnitKind.Infantry,
         };
+
+    private static IReadOnlyList<string> Gear(GameUnit state) => state.Gear ?? [];
+
+    /// <summary>A rule the unit always has, or bought as an option.</summary>
+    private static bool HasRule(Unit unit, GameUnit state, string rule) =>
+        unit.SpecialRules.Any(r => IsRule(r.Name, rule))
+        || Gear(state).Any(g => IsRule(g, rule) || g.Contains($"{rule} special rule", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsRule(string name, string rule) =>
         name.Equals(rule, StringComparison.OrdinalIgnoreCase) || name.StartsWith(rule + " (", StringComparison.OrdinalIgnoreCase);
@@ -161,19 +168,19 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             && when.Kinds?.Contains(KindOf(unit)) != false
             && (when.UnitType is null || Has(unit.UnitType, when.UnitType))
             && (when.Composition is null || Has(unit.Composition, when.Composition))
-            && (when.Rule is null || unit.SpecialRules.Any(r => IsRule(r.Name, when.Rule)))
-            && when.UnlessRules?.Any(unless => unit.SpecialRules.Any(r => IsRule(r.Name, unless))) != true
+            && (when.Rule is null || HasRule(unit, state, when.Rule))
+            && when.UnlessRules?.Any(unless => HasRule(unit, state, unless)) != true
             && (when.Enhancement is null || unit.Rift?.Enhancements.Any(e => e.StartsWith(when.Enhancement, StringComparison.OrdinalIgnoreCase)) == true)
             && (when.WeaponAbility is null || Has(unit.Rift?.DiceNote, when.WeaponAbility))
-            && (when.Weapon is null || unit.StandardWeapons.Any(w => Has(w, when.Weapon)))
+            && (when.Weapon is null || unit.StandardWeapons.Any(w => Has(w, when.Weapon)) || Gear(state).Any(g => Has(g, when.Weapon)))
             && (when.Quality is null || when.Quality == state.Quality)
             && (when.Pinned is null || when.Pinned == state.Pins > 0)
             && when.Hero switch
             {
                 null => true,
-                HeroStatistic.Guts => unit.Hero?.Guts > 0,
-                HeroStatistic.Luck => unit.Hero?.Luck > 0,
-                _ => unit.Hero?.RiftMastery > 0,
+                HeroStatistic.Guts => unit.Hero?.Guts > 0 || Gear(state).Contains("Guts"),
+                HeroStatistic.Luck => unit.Hero?.Luck > 0 || Gear(state).Contains("Luck"),
+                _ => unit.Hero?.RiftMastery > 0 || Gear(state).Contains("Rift Mastery"),
             }
             && when.Rift switch
             {
