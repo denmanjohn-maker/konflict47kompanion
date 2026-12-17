@@ -130,6 +130,24 @@ else
         }
     </div>
 
+    @if (unit.WeaponProfiles.Count > 0)
+    {
+        <h2 class="h5 mt-4">Weapon profiles</h2>
+        <div class="table-responsive">
+            <table class="table option-table">
+                <thead>
+                    <tr><th scope="col">Weapon</th><th scope="col">Range</th><th scope="col">Shots</th><th scope="col">Pen</th><th scope="col">Special rules</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var weapon in unit.WeaponProfiles)
+                    {
+                        <tr><td>@weapon.Weapon</td><td>@weapon.Range</td><td>@weapon.Shots</td><td>@weapon.Pen</td><td>@weapon.SpecialRules</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
     @if (unit.Options.Count > 0)
     {
         <h2 class="h5 mt-4">Options</h2>

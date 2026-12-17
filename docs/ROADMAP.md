@@ -2,7 +2,7 @@
 
 Step 1, the scaffold and first deploy, is described in [PLAN.md](PLAN.md). These steps follow it.
 
-2. **Data mining** — `Kompanion.Importer` console tool, described in [IMPORTER.md](IMPORTER.md). The United States list is done; the other four factions and the special platoons are still to do.
+2. **Data mining** — `Kompanion.Importer` console tool, described in [IMPORTER.md](IMPORTER.md). The unit entries of all five factions are done. Army special rules and special platoons are still to do.
 3. **Catalog and accounts** — done: units in the database, accounts by invitation, and unit pages that only signed-in players can open.
 4. **Rules-reminder engine** — `Kompanion.Core`. Reminder rules are data:
 

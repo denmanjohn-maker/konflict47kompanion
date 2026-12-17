@@ -36,6 +36,7 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
 
             // Always read and written as part of the unit, never on their own.
             Json(unit.Property(u => u.StandardWeapons));
+            Json(unit.Property(u => u.WeaponProfiles));
             Json(unit.Property(u => u.Movement));
             Json(unit.Property(u => u.Profiles));
             Json(unit.Property(u => u.SpecialRules));

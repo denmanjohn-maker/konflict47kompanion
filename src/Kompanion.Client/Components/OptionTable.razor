@@ -34,7 +34,7 @@
                 </td>
                 @if (HasLimits)
                 {
-                    <td>@(option.Limit is { } limit ? $"{limit.Count} per {limit.Per}" : "")</td>
+                    <td>@(option.Limit is { } limit ? limit.Per is null ? $"{limit.Count}" : $"{limit.Count} per {limit.Per}" : "")</td>
                 }
             </tr>
         }
