@@ -1,11 +1,112 @@
 @page "/lists"
+@attribute [Authorize]
+@using Kompanion.Client.Forces
+@using Kompanion.Core.Forces
+@inject ForceStore Forces
+@inject ArmyListStore Armies
+@inject NavigationManager Navigation
 
 <PageTitle>Army lists – Konflikt '47 Kompanion</PageTitle>
 
-<header class="page-head">
-    <Icon Name="Lists" Class="emblem" />
-    <h1>Army lists</h1>
-    <p>Build a force here, with points and platoon slots checked as you go. It is not built yet.</p>
-</header>
+<h1>Army lists</h1>
 
-<p>Until then, you can <a href="play">play a game with reminders</a> or <a href="units">look up units</a>.</p>
+<p class="form-error" role="alert">@error</p>
+
+@if (failed)
+{
+    <p>Your lists could not be loaded. Check your connection and try again.</p>
+    <button type="button" class="btn btn-outline-light" @onclick="LoadAsync">Try again</button>
+}
+else if (forces is null || summaries is null)
+{
+    <p role="status">Loading your lists…</p>
+}
+else
+{
+    @if (forces.Count > 0)
+    {
+        <ul class="force-rows">
+            @foreach (var (force, _) in forces)
+            {
+                <li @key="force.Id" data-army="@force.ArmyListId">
+                    <a href="lists/@force.Id">
+                        <ArmyEmblem Army="@force.ArmyListId" />
+                        <span class="unit-row-name">@force.Name</span>
+                        <span class="unit-facts">@(force.Entries.Count == 1 ? "1 unit" : $"{force.Entries.Count} units")@(points.TryGetValue(force.Id, out var total) ? $", {total} of {force.PointsLimit} pts" : "")</span>
+                    </a>
+                    @if (deleting == force.Id)
+                    {
+                        <button type="button" class="btn btn-danger" @onclick="() => DeleteAsync(force.Id)">Delete for good</button>
+                        <button type="button" class="btn btn-outline-light" @onclick="() => deleting = null">Keep</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-outline-light" aria-label="Copy @force.Name" @onclick="() => CopyAsync(force)">Copy</button>
+                        <button type="button" class="btn btn-outline-light" aria-label="Delete @force.Name" @onclick="() => deleting = force.Id">Delete</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    <h2 class="category mt-5 mb-3">Start a new list</h2>
+    <ArmyPicker Armies="summaries" OnPick="@(id => CreateAsync(Force.New($"{summaries.First(s => s.Id == id).Faction} list", id)))" />
+}
+
+@code {
+    private List<SavedForce>? forces;
+    private List<ArmyListSummary>? summaries;
+    private readonly Dictionary<Guid, int> points = [];
+    private Guid? deleting;
+    private bool failed;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        failed = false;
+        forces = (await Forces.GetAllAsync())?.ToList();
+        summaries = (await Armies.GetSummariesAsync()).Value;
+        failed = forces is null || summaries is null;
+
+        // Totals follow, because they need each army's units.
+        foreach (var armyListId in (forces ?? []).Select(f => f.Force.ArmyListId).Distinct().ToList())
+        {
+            // Show what there is so far while the next army loads.
+            StateHasChanged();
+            if ((await Armies.GetAsync(armyListId)).Value is { } army)
+            {
+                var units = army.Units.ToDictionary(u => u.Id);
+                foreach (var (force, _) in forces!.Where(f => f.Force.ArmyListId == armyListId))
+                {
+                    points[force.Id] = force.Entries.Where(e => units.ContainsKey(e.UnitId)).Sum(e => EntryCalculator.Calculate(units[e.UnitId], e).Points);
+                }
+            }
+        }
+    }
+
+    private Task CopyAsync(Force force) => CreateAsync(force with { Id = Guid.CreateVersion7(), Name = Shorten($"{force.Name} copy") });
+
+    private static string Shorten(string name) => name.Length > 100 ? name[..100] : name;
+
+    private async Task CreateAsync(Force force)
+    {
+        var result = await Forces.SaveAsync(force, 0);
+        error = result.Error;
+        if (result.Revision is not null)
+        {
+            Navigation.NavigateTo($"lists/{force.Id}");
+        }
+    }
+
+    private async Task DeleteAsync(Guid id)
+    {
+        error = await Forces.DeleteAsync(id);
+        deleting = null;
+        if (error is null)
+        {
+            forces!.RemoveAll(f => f.Force.Id == id);
+        }
+    }
+}

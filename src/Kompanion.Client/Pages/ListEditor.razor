@@ -1,0 +1,317 @@
+@page "/lists/{Id:guid}"
+@attribute [Authorize]
+@using Kompanion.Client.Forces
+@using Kompanion.Core.Forces
+@inject ForceStore Forces
+@inject ArmyListStore Armies
+@inject GameStore Games
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+<PageTitle>@(force?.Name ?? "Army list") – Konflikt '47 Kompanion</PageTitle>
+
+<p class="mb-2 no-print"><a href="lists">All lists</a></p>
+
+@if (failed)
+{
+    <h1>List not loaded</h1>
+    <p>Check your connection and try again.</p>
+    <button type="button" class="btn btn-outline-light" @onclick="LoadAsync">Try again</button>
+}
+else if (missing)
+{
+    <h1>List not found</h1>
+    <p>It may have been deleted on another device.</p>
+}
+else if (force is null || army is null)
+{
+    <p role="status">Loading…</p>
+}
+else
+{
+    <div data-army="@force.ArmyListId">
+        @if (newer is not null)
+        {
+            <div class="panel mb-4" role="alert">
+                <p><strong>This list was also changed on another device.</strong> Which one do you want to keep? The other will be lost.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-accent" @onclick="KeepThisAsync">This one, @(Total) pts</button>
+                    <button type="button" class="btn btn-outline-light" @onclick="TakeNewer">The other, @TotalOf(newer.Force) pts</button>
+                </div>
+            </div>
+        }
+
+        <header class="force-head">
+            <ArmyEmblem Army="@force.ArmyListId" />
+            <div>
+                <label class="visually-hidden" for="name">List name</label>
+                <input id="name" class="force-name stencil" maxlength="100" value="@force.Name" @onchange="e => Rename((string)e.Value!)" />
+                <p class="text-body-secondary mb-0">@army.Faction</p>
+            </div>
+            <p class="force-total @(Total > force.PointsLimit ? "over" : null)" role="status">
+                <strong>@Total</strong> of
+                <label class="visually-hidden" for="limit">Points limit</label>
+                <input id="limit" type="number" inputmode="numeric" min="0" max="100000" step="50" class="form-control" value="@force.PointsLimit" @onchange="e => SetLimit(e.Value)" /> pts
+                <small>@Remaining</small>
+            </p>
+        </header>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-4 no-print">
+            <button type="button" class="btn btn-accent" disabled="@(force.Entries.Count == 0)" @onclick="PlayAsync">Play this list</button>
+            <button type="button" class="btn btn-outline-light" disabled="@(force.Entries.Count == 0)" @onclick="PrintAsync">Print</button>
+            <span class="@(saveError is null ? "text-body-secondary" : "form-error")" role="status">@(saveError ?? (saving || unsaved ? "Saving…" : "Saved"))</span>
+            @if (saveError is not null)
+            {
+                <button type="button" class="btn btn-outline-light" @onclick="SaveAsync">Try again</button>
+            }
+        </div>
+
+        @if (replacing)
+        {
+            <div class="panel mb-4 no-print" role="alert">
+                <p>You already have a game in progress, on turn @Games.Game!.Turn. Starting this one replaces it.</p>
+                <button type="button" class="btn btn-danger" @onclick="StartAsync">Replace it</button>
+                <button type="button" class="btn btn-outline-light" @onclick="() => replacing = false">Keep playing the other</button>
+            </div>
+        }
+
+        @foreach (var category in Rows.GroupBy(r => r.Unit?.Category ?? "Not in the army list").OrderBy(g => CategoryOrder(g.Key)))
+        {
+            <section @key="category.Key" class="unit-group">
+                <h2 class="category"><Icon Name="@category.Key" /> @category.Key</h2>
+                @foreach (var (entry, unit, result) in category)
+                {
+                    <div @key="entry.Id" class="force-entry">
+                        @if (unit is null || result is null)
+                        {
+                            <p class="my-2">@entry.UnitId is not in the current army list. <button type="button" class="btn btn-outline-light" @onclick="() => Set(force.Remove(entry.Id))">Remove</button></p>
+                        }
+                        else
+                        {
+                            <button type="button" class="force-entry-head" aria-expanded="@(open == entry.Id ? "true" : "false")" @onclick="() => open = open == entry.Id ? null : entry.Id">
+                                <span class="unit-row-name">@unit.Name</span>
+                                <span class="unit-facts">@Summary(entry, unit, result)</span>
+                                <span class="unit-row-points">@result.Points pts</span>
+                            </button>
+                            @foreach (var problem in result.Problems)
+                            {
+                                <p class="form-error mb-1">@problem</p>
+                            }
+                            @if (open == entry.Id)
+                            {
+                                <div class="force-entry-body no-print">
+                                    <EntryEditor Unit="unit" Entry="entry" Result="result" OnChange="changed => Set(force.Change(changed))" />
+                                    <div class="d-flex flex-wrap gap-2 mt-3">
+                                        <a class="btn btn-outline-light" href="units/@force.ArmyListId/@unit.Id">Stats and rules</a>
+                                        <button type="button" class="btn btn-outline-light" @onclick="() => Set(force.Duplicate(entry.Id))">Add another like this</button>
+                                        <button type="button" class="btn btn-outline-danger" @onclick="() => Set(force.Remove(entry.Id))">Remove</button>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </section>
+        }
+
+        <div class="mt-5 no-print">
+            <UnitPicker Army="army" ShowPoints="true" OnAdd="AddUnit" />
+        </div>
+
+        <p class="source-note">
+            Points and limits come from the @army.Faction army list, @army.Source.Edition. Kompanion does not check which units a platoon needs or allows:
+            see the rulebook, pages 164 to 171@(SpecialPlatoonPage is { } page ? $", and the special platoon on page {page} of the army list" : "").
+        </p>
+    </div>
+}
+
+@code {
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(700);
+
+    private ArmyList? army;
+    private Dictionary<string, Unit> units = [];
+    private Force? force;
+    private long revision;
+    private SavedForce? newer;
+    private Guid? open;
+    private bool failed;
+    private bool missing;
+    private bool unsaved;
+    private bool saving;
+    private bool replacing;
+    private string? saveError;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        failed = false;
+        if (await Forces.GetAllAsync() is not { } all)
+        {
+            failed = true;
+            return;
+        }
+
+        if (all.FirstOrDefault(f => f.Force.Id == Id) is not { } found)
+        {
+            missing = true;
+            return;
+        }
+
+        var loaded = await Armies.GetAsync(found.Force.ArmyListId);
+        (army, failed) = (loaded.Value, loaded.Failed);
+        missing = army is null && !failed;
+        units = army?.Units.ToDictionary(u => u.Id) ?? [];
+        (force, revision) = (found.Force, found.Revision);
+    }
+
+    private IEnumerable<(ForceEntry Entry, Unit? Unit, EntryResult? Result)> Rows => force!.Entries.Select(e =>
+        units.TryGetValue(e.UnitId, out var unit) ? (e, unit, EntryCalculator.Calculate(unit, e)) : (e, (Unit?)null, (EntryResult?)null));
+
+    private int Total => TotalOf(force!);
+
+    private int TotalOf(Force of) => of.Entries.Where(e => units.ContainsKey(e.UnitId)).Sum(e => EntryCalculator.Calculate(units[e.UnitId], e).Points);
+
+    private string Remaining => (force!.PointsLimit - Total) switch
+    {
+        0 => "Exactly on the limit",
+        > 0 and var left => $"{left} left",
+        var over => $"{-over} over",
+    };
+
+    // The official order, which is the order of the pages.
+    private int CategoryOrder(string category) => army!.Units.FirstOrDefault(u => u.Category == category)?.Page ?? int.MaxValue;
+
+    // The army lists put their special platoon on page 3, and the Soviet Bloc has none.
+    private int? SpecialPlatoonPage => force!.ArmyListId == "soviet" ? null : 3;
+
+    private static string Summary(ForceEntry entry, Unit unit, EntryResult result)
+    {
+        var parts = new List<string> { entry.Quality };
+        if (unit.Composition is not null)
+        {
+            parts.Add(result.Models == 1 ? "1 model" : $"{result.Models} models");
+        }
+
+        parts.AddRange(result.Options.Where(o => o.Count > 0).Select(o => (o.Count > 1 ? $"{o.Count} × " : "") + (o.Variant ?? o.Option.Text)));
+        return string.Join(", ", parts);
+    }
+
+    private void AddUnit((Unit Unit, string Quality) added)
+    {
+        Set(force!.Add(added.Unit.Id, added.Quality));
+        // Open it, if there is anything to choose.
+        open = added.Unit.Options.Count + added.Unit.Upgrades.Count > 0 ? force!.Entries[^1].Id : open;
+    }
+
+    private void Rename(string name) => Set(force! with { Name = string.IsNullOrWhiteSpace(name) ? $"{army!.Faction} list" : name.Trim() });
+
+    private void SetLimit(object? value) => Set(force! with { PointsLimit = int.TryParse((string?)value, out var limit) ? Math.Clamp(limit, 0, 100_000) : force.PointsLimit });
+
+    private void Set(Force changed)
+    {
+        force = changed;
+        unsaved = true;
+        _ = SaveSoonAsync(changed);
+    }
+
+    /// <summary>Waits for a pause, so that a run of taps is one save.</summary>
+    private async Task SaveSoonAsync(Force version)
+    {
+        await Task.Delay(SaveDelay);
+        if (ReferenceEquals(force, version))
+        {
+            await SaveAsync();
+            // Nothing is waiting for this, so the page has to be told.
+            StateHasChanged();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (saving || newer is not null)
+        {
+            // The save under way goes round again if there is anything left.
+            return;
+        }
+
+        saving = true;
+        while (unsaved && newer is null)
+        {
+            var sending = force!;
+            var result = await Forces.SaveAsync(sending, revision);
+            saveError = result.Error;
+            if (result.Error is not null)
+            {
+                break;
+            }
+
+            if (result.Newer is not null)
+            {
+                newer = result.Newer;
+                break;
+            }
+
+            revision = result.Revision!.Value;
+            unsaved = !ReferenceEquals(sending, force);
+        }
+
+        saving = false;
+    }
+
+    private async Task PrintAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("print");
+        }
+        catch (JSException)
+        {
+            saveError = "This browser cannot print from here. Use its own print command.";
+        }
+    }
+
+    private Task KeepThisAsync()
+    {
+        (revision, newer) = (newer!.Revision, null);
+        return SaveAsync();
+    }
+
+    private void TakeNewer()
+    {
+        (force, revision, newer, unsaved) = (newer!.Force, newer.Revision, null, false);
+    }
+
+    private async Task PlayAsync()
+    {
+        await Games.LoadAsync();
+        if (Games.Game is { Units.Count: > 0 })
+        {
+            replacing = true;
+        }
+        else
+        {
+            await StartAsync();
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        await Games.SetAsync(force!.ToGame(units));
+        Navigation.NavigateTo("play");
+    }
+
+    /// <summary>Leaving the page does not wait for the pause.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (unsaved && newer is null && !saving)
+        {
+            await Forces.SaveAsync(force!, revision);
+            unsaved = false;
+        }
+    }
+}

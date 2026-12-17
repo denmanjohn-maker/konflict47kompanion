@@ -33,12 +33,13 @@ public record Game(string ArmyListId, int Turn, IReadOnlyList<GameUnit> Units)
 
     public int StillToAct => InPlay.Count(u => u.Order is null);
 
-    public Game Add(Unit unit, string quality)
+    /// <param name="gear">The options it was bought with.</param>
+    public Game Add(Unit unit, string quality, IReadOnlyList<string>? gear = null)
     {
         var number = Units.Where(u => u.UnitId == unit.Id).Select(u => u.Number).DefaultIfEmpty(0).Max() + 1;
-        // Rift units start the game with their dice set to Active.
-        var dice = Enumerable.Repeat(RiftDie.Active, unit.Rift?.Dice ?? 0).ToList();
-        return this with { Units = [.. Units, new GameUnit(Guid.NewGuid(), unit.Id, number, quality, null, 0, dice, false)] };
+        // Rift units start the game with their dice set to Active, and a point of Rift Mastery brings one more.
+        var dice = Enumerable.Repeat(RiftDie.Active, (unit.Rift?.Dice ?? 0) + (gear?.Count(g => g == "Rift Mastery") ?? 0)).ToList();
+        return this with { Units = [.. Units, new GameUnit(Guid.NewGuid(), unit.Id, number, quality, null, 0, dice, false, gear)] };
     }
 
     public Game Remove(Guid id) => this with { Units = Units.Where(u => u.Id != id).ToList() };
@@ -55,8 +56,10 @@ public record Game(string ArmyListId, int Turn, IReadOnlyList<GameUnit> Units)
 }
 
 /// <param name="Number">Tells apart several of the same unit.</param>
+/// <param name="Gear">The options it was bought with, in the army list's words. Null when the player added the unit by hand.</param>
 public record GameUnit(
-    Guid Id, string UnitId, int Number, string Quality, Order? Order, int Pins, IReadOnlyList<RiftDie> RiftDice, bool Destroyed)
+    Guid Id, string UnitId, int Number, string Quality, Order? Order, int Pins, IReadOnlyList<RiftDie> RiftDice, bool Destroyed,
+    IReadOnlyList<string>? Gear = null)
 {
     public bool MayKeepOrder => !Destroyed && Order is Play.Order.Ambush or Play.Order.Down;
 

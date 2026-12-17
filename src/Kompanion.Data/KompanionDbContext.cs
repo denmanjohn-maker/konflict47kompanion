@@ -20,6 +20,8 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
 
     public DbSet<PlayerGame> Games => Set<PlayerGame>();
 
+    public DbSet<PlayerForce> Forces => Set<PlayerForce>();
+
     /// <summary>The keys that protect sign-in cookies, kept here so a redeploy does not sign everyone out.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -32,6 +34,13 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
             game.HasKey(g => g.PlayerId);
             game.HasOne<Player>().WithOne().HasForeignKey<PlayerGame>(g => g.PlayerId);
             game.Property(g => g.Game).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<PlayerForce>(force =>
+        {
+            force.HasKey(f => new { f.PlayerId, f.Id });
+            force.HasOne<Player>().WithMany().HasForeignKey(f => f.PlayerId);
+            force.Property(f => f.Force).HasColumnType("jsonb");
         });
 
         modelBuilder.Entity<Invite>().HasIndex(i => i.CodeHash).IsUnique();

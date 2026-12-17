@@ -12,7 +12,7 @@
                 @foreach (var profile in unit.Profiles)
                 {
                     <button type="button" class="btn btn-outline-light" aria-label="Add @unit.Name, @profile.Quality"
-                            @onclick="() => OnAdd.InvokeAsync((unit, profile.Quality))">@profile.Quality</button>
+                            @onclick="() => OnAdd.InvokeAsync((unit, profile.Quality))">@profile.Quality@(ShowPoints ? $" {profile.Points}" : "")</button>
                 }
             </span>
         </li>
@@ -24,6 +24,9 @@
 
     [Parameter, EditorRequired]
     public required ArmyList Army { get; set; }
+
+    [Parameter]
+    public bool ShowPoints { get; set; }
 
     [Parameter]
     public EventCallback<(Unit Unit, string Quality)> OnAdd { get; set; }

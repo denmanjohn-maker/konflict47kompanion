@@ -6,6 +6,10 @@
 <p class="text-body-secondary mb-3">
     @State.Quality, damage value @Profile?.DamageValue, morale @Profile?.MoraleValue.
     <a href="units/@ArmyListId/@Unit.Id">All its details</a>
+    @if (State.Gear is { Count: > 0 } gear)
+    {
+        <br />@string.Join(", ", gear)
+    }
 </p>
 
 <div class="unit-state">
