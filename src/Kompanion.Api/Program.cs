@@ -18,6 +18,7 @@ var hasDatabase = builder.Services.AddKompanionData(builder.Configuration);
 if (hasDatabase)
 {
     healthChecks.AddDbContextCheck<KompanionDbContext>("database");
+    builder.AddAccounts();
 }
 
 var app = builder.Build();
@@ -38,6 +39,15 @@ app.MapHealthChecks("/health");
 
 var api = app.MapGroup("/api");
 api.MapStatus();
+if (hasDatabase)
+{
+    app.UseRateLimiter();
+    app.UseAuthentication();
+    app.UseAuthorization();
+    api.MapAccounts();
+    api.MapCatalog();
+}
+
 // Without this, an unknown API path would fall through to the client's index.html.
 api.Map("/{**path}", () => Results.NotFound()).ExcludeFromDescription();
 

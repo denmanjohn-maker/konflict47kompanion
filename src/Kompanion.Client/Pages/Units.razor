@@ -1,0 +1,123 @@
+@page "/units"
+@page "/units/{ListId}"
+@attribute [Authorize]
+@inject ArmyListStore Store
+@inject NavigationManager Navigation
+
+<PageTitle>Units – Konflikt '47 Kompanion</PageTitle>
+
+<h1 class="h2">@(list?.Faction ?? "Units")</h1>
+
+@if (failed)
+{
+    <p>The units could not be loaded. Check your connection and try again.</p>
+    <button type="button" class="btn btn-outline-light" @onclick="LoadAsync">Try again</button>
+}
+else if (summaries is { Count: 0 })
+{
+    <p>No army lists have been imported yet.</p>
+}
+else if (missing)
+{
+    <p>There is no army list at this address. <a href="units">See all units</a></p>
+}
+else if (list is null)
+{
+    <p role="status">Loading units…</p>
+}
+else
+{
+    <div class="unit-tools">
+        @if (summaries!.Count > 1)
+        {
+            <div>
+                <label class="form-label" for="faction">Army</label>
+                <select id="faction" class="form-select" value="@list.Id" @onchange="ChangeList">
+                    @foreach (var summary in summaries)
+                    {
+                        <option value="@summary.Id">@summary.Faction</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="flex-grow-1">
+            <label class="form-label" for="search">Search by name, type, weapon or rule</label>
+            <input id="search" type="search" class="form-control" autocomplete="off" @bind="search" @bind:event="oninput" />
+        </div>
+    </div>
+
+    @if (Matches.Count == 0)
+    {
+        <p class="mt-4">No units match “@search”.</p>
+    }
+
+    @foreach (var category in Matches.GroupBy(u => u.Category))
+    {
+        <section @key="category.Key" class="unit-group">
+            <h2 class="h5">@category.Key</h2>
+            <ul class="unit-rows">
+                @foreach (var unit in category)
+                {
+                    <li @key="unit.Id">
+                        <a href="units/@list.Id/@unit.Id">
+                            <span class="unit-row-name">@unit.Name</span>
+                            <span class="unit-row-type">@unit.UnitType</span>
+                            <span class="unit-row-points">@Points(unit)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <SourceNote List="list" />
+}
+
+@code {
+    [Parameter]
+    public string? ListId { get; set; }
+
+    private List<ArmyListSummary>? summaries;
+    private ArmyList? list;
+    private bool failed;
+    private bool missing;
+    private string search = "";
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        (failed, missing) = (false, false);
+        var all = await Store.GetSummariesAsync();
+        summaries = all.Value;
+        if (summaries is not { Count: > 0 })
+        {
+            failed = all.Failed;
+            return;
+        }
+
+        var loaded = await Store.GetAsync(ListId ?? summaries[0].Id);
+        (list, failed) = (loaded.Value, loaded.Failed);
+        missing = list is null && !failed;
+    }
+
+    private void ChangeList(ChangeEventArgs e) => Navigation.NavigateTo($"units/{e.Value}");
+
+    private List<Unit> Matches
+    {
+        get
+        {
+            var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return list!.Units.Where(u => words.All(w => Searchable(u).Any(t => t.Contains(w, StringComparison.OrdinalIgnoreCase)))).ToList();
+        }
+    }
+
+    private static IEnumerable<string> Searchable(Unit unit) =>
+        [unit.Name, unit.UnitType, .. unit.StandardWeapons, .. unit.SpecialRules.Select(r => r.Name), .. unit.Options.Select(o => o.Text)];
+
+    private static string Points(Unit unit)
+    {
+        var points = unit.Profiles.Select(p => p.Points).ToList();
+        return points.Count > 1 ? $"{points.Min()}–{points.Max()} pts" : $"{points[0]} pts";
+    }
+}

@@ -1,0 +1,171 @@
+@page "/units/{ListId}/{UnitId}"
+@attribute [Authorize]
+@inject ArmyListStore Store
+
+<PageTitle>@(unit?.Name ?? "Unit") – Konflikt '47 Kompanion</PageTitle>
+
+<p class="mb-2"><a href="units/@ListId">All units</a></p>
+
+@if (failed)
+{
+    <h1 class="h2">Unit not loaded</h1>
+    <p>Check your connection and try again.</p>
+    <button type="button" class="btn btn-outline-light" @onclick="OnParametersSetAsync">Try again</button>
+}
+else if (missing)
+{
+    <h1 class="h2">Unit not found</h1>
+    <p>It may have been removed in a newer edition of the army list.</p>
+}
+else if (unit is null)
+{
+    <p role="status">Loading unit…</p>
+}
+else
+{
+    <h1 class="h2 mb-1">@unit.Name</h1>
+    <p class="text-body-secondary">@unit.UnitType@(unit.Composition is null ? "" : $", {unit.Composition}")</p>
+
+    <table class="stat-table">
+        <thead>
+            <tr>
+                <td></td>
+                @foreach (var profile in unit.Profiles)
+                {
+                    <th scope="col">@profile.Quality</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            <tr><th scope="row">Points</th>@foreach (var p in unit.Profiles) { <td>@p.Points</td> }</tr>
+            <tr><th scope="row">Damage value</th>@foreach (var p in unit.Profiles) { <td>@p.DamageValue</td> }</tr>
+            <tr><th scope="row">Morale</th>@foreach (var p in unit.Profiles) { <td>@p.MoraleValue</td> }</tr>
+        </tbody>
+    </table>
+
+    <div class="unit-sections">
+        <section>
+            <h2 class="h5">Movement</h2>
+            <dl class="status-list">
+                @foreach (var rate in unit.Movement)
+                {
+                    @if (rate.When is not null)
+                    {
+                        <dt class="rate-when">@rate.When</dt>
+                    }
+                    <dt>Advance</dt><dd>@rate.Advance</dd>
+                    <dt>Run</dt><dd>@rate.Run</dd>
+                }
+            </dl>
+        </section>
+
+        <section>
+            <h2 class="h5">Weapons</h2>
+            @if (unit.StandardWeapons.Count == 0)
+            {
+                <p>None as standard.</p>
+            }
+            <ul>@foreach (var weapon in unit.StandardWeapons) { <li>@weapon</li> }</ul>
+        </section>
+
+        @if (unit.SpecialRules.Count > 0)
+        {
+            <section>
+                <h2 class="h5">Special rules</h2>
+                <ul>
+                    @foreach (var rule in unit.SpecialRules)
+                    {
+                        <li>@rule.Name@if (rule.UnitSpecific) { <small class="d-block text-body-secondary">Has wording for this unit, on page @unit.Page</small> }</li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (unit.Hero is { } hero)
+        {
+            <section>
+                <h2 class="h5">Hero</h2>
+                <dl class="status-list">
+                    <dt>Guts</dt><dd>@hero.Guts</dd>
+                    <dt>Luck</dt><dd>@hero.Luck</dd>
+                    <dt>Rift Mastery</dt><dd>@hero.RiftMastery</dd>
+                </dl>
+            </section>
+        }
+
+        @if (unit.Rift is { } rift)
+        {
+            <section>
+                <h2 class="h5">Rift unit</h2>
+                @if (rift.Condition is not null)
+                {
+                    <p>@rift.Condition</p>
+                }
+                <dl class="status-list">
+                    <dt>Rift dice</dt><dd>@rift.Dice @if (rift.DiceNote is not null) { <small class="d-block text-body-secondary">@rift.DiceNote</small> }</dd>
+                    @if (rift.Enhancements.Count > 0)
+                    {
+                        <dt>Active</dt><dd>@string.Join(", ", rift.Enhancements) <small class="d-block text-body-secondary">Wording on page @unit.Page</small></dd>
+                    }
+                    @if (rift.SurgingBonus is not null)
+                    {
+                        <dt>Surging</dt><dd>@rift.SurgingBonus</dd>
+                    }
+                    @if (rift.ExhaustedPenalty is not null)
+                    {
+                        <dt>Exhausted</dt><dd>@rift.ExhaustedPenalty</dd>
+                    }
+                </dl>
+            </section>
+        }
+
+        @if (Other.Count > 0)
+        {
+            <section>
+                <h2 class="h5">Details</h2>
+                <dl class="status-list">
+                    @foreach (var (label, value) in Other) { <dt>@label</dt><dd>@value</dd> }
+                </dl>
+            </section>
+        }
+    </div>
+
+    @if (unit.Options.Count > 0)
+    {
+        <h2 class="h5 mt-4">Options</h2>
+        <OptionTable Options="unit.Options" />
+    }
+
+    @if (unit.Upgrades.Count > 0)
+    {
+        <h2 class="h5 mt-4">Upgrades for the whole unit</h2>
+        <OptionTable Options="unit.Upgrades" />
+    }
+
+    <SourceNote List="list!" Page="unit.Page" />
+}
+
+@code {
+    [Parameter]
+    public required string ListId { get; set; }
+
+    [Parameter]
+    public required string UnitId { get; set; }
+
+    private ArmyList? list;
+    private Unit? unit;
+    private bool failed;
+    private bool missing;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var loaded = await Store.GetAsync(ListId);
+        (list, failed) = (loaded.Value, loaded.Failed);
+        unit = list?.Units.FirstOrDefault(u => u.Id == UnitId);
+        missing = unit is null && !failed;
+    }
+
+    private List<(string Label, string Value)> Other =>
+        new (string, string?)[] { ("Base size", unit!.BaseSize), ("Transport", unit.Transport), ("Tow", unit.Tow) }
+            .Where(d => d.Item2 is not null).Select(d => (d.Item1, d.Item2!)).ToList();
+}

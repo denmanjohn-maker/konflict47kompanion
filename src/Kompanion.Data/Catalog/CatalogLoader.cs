@@ -1,3 +1,4 @@
+using Kompanion.Core.Catalog;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kompanion.Data.Catalog;

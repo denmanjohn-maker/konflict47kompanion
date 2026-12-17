@@ -1,0 +1,48 @@
+@page "/register"
+@inject AccountState Account
+@inject NavigationManager Navigation
+
+<PageTitle>Create your account – Konflikt '47 Kompanion</PageTitle>
+
+<h1 class="h2">Create your account</h1>
+
+<form class="account-form" @onsubmit="SubmitAsync">
+    <div>
+        <label class="form-label" for="code">Invite code</label>
+        <input id="code" class="form-control" autocomplete="off" autocapitalize="off" spellcheck="false" required @bind="code" />
+    </div>
+    <div>
+        <label class="form-label" for="email">Email</label>
+        <input id="email" type="email" class="form-control" autocomplete="username" required @bind="email" />
+    </div>
+    <div>
+        <label class="form-label" for="password">Password</label>
+        <input id="password" type="password" class="form-control" autocomplete="new-password" required
+               minlength="@AccountRules.MinimumPasswordLength" aria-describedby="password-help" @bind="password" />
+        <p id="password-help" class="form-text">At least @AccountRules.MinimumPasswordLength characters. Keep it somewhere safe: there is no reset by email.</p>
+    </div>
+    <p class="form-error" role="alert">@error</p>
+    <button type="submit" class="btn btn-accent" disabled="@busy">Create account</button>
+</form>
+
+@code {
+    private string code = "";
+    private string email = "";
+    private string password = "";
+    private string? error;
+    private bool busy;
+
+    // The code is after the # because browsers do not send that part to the server, so it stays out of logs.
+    protected override void OnInitialized() => code = Uri.UnescapeDataString(new Uri(Navigation.Uri).Fragment.TrimStart('#'));
+
+    private async Task SubmitAsync()
+    {
+        busy = true;
+        error = await Account.RegisterAsync(new RegisterRequest(email.Trim(), password, code.Trim()));
+        busy = false;
+        if (error is null)
+        {
+            Navigation.NavigateTo("units", replace: true);
+        }
+    }
+}

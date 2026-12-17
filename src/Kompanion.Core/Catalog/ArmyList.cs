@@ -1,4 +1,4 @@
-namespace Kompanion.Data.Catalog;
+namespace Kompanion.Core.Catalog;
 
 /// <summary>The extracted form of one army list PDF. Holds game data and page references, never rules or background prose.</summary>
 public record ArmyList(string Id, string Faction, SourceDocument Source, IReadOnlyList<Unit> Units);

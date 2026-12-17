@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kompanion.Core.Catalog;
 using Kompanion.Data;
 using Kompanion.Data.Catalog;
 using Kompanion.Importer;

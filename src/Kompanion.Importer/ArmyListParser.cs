@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Kompanion.Data.Catalog;
+using Kompanion.Core.Catalog;
 
 namespace Kompanion.Importer;
 

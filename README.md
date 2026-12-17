@@ -2,7 +2,7 @@
 
 A web companion for the tabletop game Konflikt '47. Its main job will be to remind players, turn by turn, which rules apply to the unit they are activating. Around that: an army list builder, an in-game tracker, a rules reference and a campaign log.
 
-**Status:** scaffold only. The app runs and reports its health; no game features exist yet. See the [plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md).
+**Status:** signed-in players can browse the units of the imported army lists. The list builder, game tracker and reminders are not built yet. See the [plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md).
 
 The official rules and army lists are free at <https://www.konflikt47.com/rift>.
 
@@ -38,6 +38,12 @@ Import unit data from an official army list (see [the importer](docs/IMPORTER.md
 dotnet run --project src/Kompanion.Importer -- usa
 ```
 
+## Accounts
+
+Accounts are by invitation. To create the owner, set `OWNER_CODE` to a long random value, open `/register` and use it as the invite code. The owner can then invite and remove people on the Players page.
+
+There is no password reset. If a player forgets theirs, the owner removes the account and sends a new invite.
+
 ## Addresses
 
 | Path | What it is |
@@ -53,6 +59,7 @@ dotnet run --project src/Kompanion.Importer -- usa
 |---|---|
 | `DATABASE_URL` | Postgres address. Without it the app runs with no database. |
 | `MigrateOnStartup` | Set to `false` to stop the app updating the database schema when it starts. |
+| `OWNER_CODE` | Invite code for the very first account, which becomes the owner. It does nothing once an account exists. |
 | `PORT` | Port to listen on. Railway sets it; the container uses 8080 otherwise. |
 
 ## Deploy to Railway

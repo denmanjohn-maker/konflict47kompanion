@@ -1,0 +1,14 @@
+<p class="source-note">
+    From the official <a href="@Address">@List.Faction army list</a>,
+    @List.Source.Edition@(Page is null ? "" : $", page {Page}"). © Warlord Games.
+</p>
+
+@code {
+    [Parameter, EditorRequired]
+    public required ArmyList List { get; set; }
+
+    [Parameter]
+    public int? Page { get; set; }
+
+    private string Address => Page is null ? List.Source.Url : $"{List.Source.Url}#page={Page}";
+}
