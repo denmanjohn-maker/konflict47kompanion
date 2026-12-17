@@ -2,7 +2,7 @@
 
 Step 1, the scaffold and first deploy, is described in [PLAN.md](PLAN.md). These steps follow it.
 
-2. **Data mining** — `Kompanion.Importer` console tool. A manifest of the official PDF addresses and edition dates → download → text extraction (UglyToad.PdfPig) → per-faction parsers → `data/extracted/<faction>.json` committed to the repo. Parser warnings are listed for manual correction. United States first, then the other four factions.
+2. **Data mining** — `Kompanion.Importer` console tool, described in [IMPORTER.md](IMPORTER.md). The United States list is done; the other four factions and the special platoons are still to do.
 3. **Catalog and accounts** — data model (`Faction`, `UnitProfile`, `Weapon`, `SpecialRule`, each carrying its source document and edition date), migrations, seeding from the committed JSON, sign-in, and reference browser pages.
 4. **Rules-reminder engine** — `Kompanion.Core`. Reminder rules are data:
 

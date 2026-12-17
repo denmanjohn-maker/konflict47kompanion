@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Kompanion.Api\Kompanion.Api.csproj" />
+    <ProjectReference Include="..\..\src\Kompanion.Importer\Kompanion.Importer.csproj" />
   </ItemGroup>
 
   <ItemGroup>

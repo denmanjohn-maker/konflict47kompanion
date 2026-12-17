@@ -1,0 +1,34 @@
+# Army list importer
+
+`Kompanion.Importer` downloads an official army list PDF and turns its unit entries into JSON.
+
+```bash
+dotnet run --project src/Kompanion.Importer -- usa
+```
+
+- The PDFs it knows about are listed in `content/sources.json`.
+- The download is kept in `data/raw`. Add `--refresh` to fetch it again.
+- The result goes to `data/extracted/<id>.json`, with the PDF's address, edition and checksum.
+
+`data/` is not in Git. Every page of the army lists says "Permission to download and/or print for personal use only. © Copyright Warlord Games".
+
+## What it extracts
+
+For each unit: points, damage value and morale by quality, movement, standard weapons, special rule names, hero statistics, Rift dice and effects, options and upgrades with their costs and limits, and the page number.
+
+It leaves out background text and the wording of rules. A special rule marked `unitSpecific` has wording on the unit's page that the app should point to.
+
+## How it works
+
+The army lists use one typeface per role (unit name, section title, label, value, background text), so `PdfReader` tags each word with its role and position and `ArmyListParser` reads the tables from those.
+
+Anything that does not fit is printed as a warning and the command exits with an error, rather than being guessed at. No warnings means every entry was complete, not that it is right: check a new list against the PDF.
+
+## Not covered yet
+
+- The other four factions. Add each to `content/sources.json` and work through its warnings.
+- Army special rules and special platoons, which are laid out differently from unit entries.
+
+## When a new edition comes out
+
+Update the address and edition in `content/sources.json` and run the importer. It stops if the PDF does not carry the edition you entered.

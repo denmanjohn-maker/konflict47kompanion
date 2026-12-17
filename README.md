@@ -32,6 +32,12 @@ dotnet test
 
 The app needs a current browser (it uses recent WebAssembly features) and either HTTPS or `localhost`.
 
+Import unit data from an official army list (see [the importer](docs/IMPORTER.md)):
+
+```bash
+dotnet run --project src/Kompanion.Importer -- usa
+```
+
 ## Addresses
 
 | Path | What it is |
