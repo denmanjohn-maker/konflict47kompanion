@@ -46,6 +46,7 @@ if (hasDatabase)
     app.UseAuthorization();
     api.MapAccounts();
     api.MapCatalog();
+    api.MapGame();
 }
 
 // Without this, an unknown API path would fall through to the client's index.html.
