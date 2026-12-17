@@ -1,11 +1,92 @@
 @page "/campaigns"
+@attribute [Authorize]
+@using Kompanion.Client.Log
+@using Kompanion.Core.Log
+@inject LogStore Log
+@inject NavigationManager Navigation
 
 <PageTitle>Campaigns – Konflikt '47 Kompanion</PageTitle>
 
-<header class="page-head">
-    <Icon Name="Campaigns" Class="emblem" />
-    <h1>Campaigns</h1>
-    <p>Log your games here and follow a campaign. It is not built yet.</p>
-</header>
+<div class="play-bar">
+    <h1>Campaigns and games</h1>
+    <a class="btn btn-accent ms-auto" href="campaigns/games/new">Log a game</a>
+</div>
 
-<p>Until then, you can <a href="play">play a game with reminders</a> or <a href="units">look up units</a>.</p>
+@if (error is not null)
+{
+    <p class="form-error" role="alert">@error</p>
+    <button type="button" class="btn btn-outline-light mt-2" @onclick="LoadAsync">Try again</button>
+}
+
+@if (log is null)
+{
+    @if (error is null)
+    {
+        <p role="status">Loading your log…</p>
+    }
+}
+else
+{
+    @if (log.Games.Count == 0)
+    {
+        <p>No games logged yet. Log one after you play, or finish a game in <a href="play">the tracker</a> and log it from there. Only you can see your log.</p>
+    }
+    else
+    {
+        <TallyView Tally="Tally.Of(log.Games)" />
+    }
+
+    <section class="unit-group">
+        <h2 class="category"><Icon Name="Campaigns" /> Campaigns</h2>
+        @if (log.Campaigns.Count > 0)
+        {
+            <ul class="log-rows">
+                @foreach (var campaign in log.Campaigns)
+                {
+                    var tally = Tally.Of(log.Games.Where(g => g.CampaignId == campaign.Id));
+                    <li @key="campaign.Id">
+                        <a class="campaign-row" href="campaigns/@campaign.Id">
+                            <span class="unit-row-name">@campaign.Name</span>
+                            <span class="unit-facts">@(tally.Played == 0 ? "No games yet" : $"{tally.Won} won, {tally.Lost} lost, {tally.Drawn} drawn")</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+        <form class="invite-form mt-3" @onsubmit="CreateAsync">
+            <div class="flex-grow-1">
+                <label class="form-label" for="campaign-name">Start a campaign</label>
+                <input id="campaign-name" class="form-control" maxlength="100" placeholder="Its name" required @bind="name" />
+            </div>
+            <button type="submit" class="btn btn-outline-light">Create campaign</button>
+        </form>
+    </section>
+
+    @if (log.Games.Count > 0)
+    {
+        <section class="unit-group">
+            <h2 class="category"><Icon Name="Play" /> All games</h2>
+            <GameRows Games="log.Games" Campaigns="log.Campaigns" />
+        </section>
+    }
+}
+
+@code {
+    private GameLog? log;
+    private string? error;
+    private string name = "";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync() => (log, error) = await Log.GetAsync();
+
+    private async Task CreateAsync()
+    {
+        var campaign = new Campaign(Guid.CreateVersion7(), name.Trim(), null);
+        error = await Log.SaveAsync(campaign);
+        if (error is null)
+        {
+            Navigation.NavigateTo($"campaigns/{campaign.Id}");
+        }
+    }
+}

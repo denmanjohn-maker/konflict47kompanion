@@ -1,0 +1,242 @@
+@page "/campaigns/games/new"
+@page "/campaigns/games/{Id:guid}"
+@attribute [Authorize]
+@using Kompanion.Client.Log
+@using Kompanion.Client.Play
+@using Kompanion.Core.Log
+@using Kompanion.Core.Play
+@inject LogStore Log
+@inject ArmyListStore Armies
+@inject GameStore Games
+@inject NavigationManager Navigation
+
+<PageTitle>@Heading – Konflikt '47 Kompanion</PageTitle>
+
+<p class="mb-2"><a href="campaigns">All campaigns and games</a></p>
+<h1>@Heading</h1>
+
+@if (missing)
+{
+    <p>This game is not in your log. It may have been deleted on another device.</p>
+}
+else if (armies is null || log is null)
+{
+    @if (error is null)
+    {
+        <p role="status">Loading…</p>
+    }
+    else
+    {
+        <p class="form-error" role="alert">@error</p>
+        <button type="button" class="btn btn-outline-light mt-2" @onclick="LoadAsync">Try again</button>
+    }
+}
+else
+{
+    @if (Finishing)
+    {
+        <p>Your game in the tracker ends when you save this.</p>
+    }
+    <form class="log-form" @onsubmit="SaveAsync">
+        <fieldset>
+            <legend class="form-label">How did it go?</legend>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var option in Enum.GetValues<GameResult>())
+                {
+                    <input type="radio" class="btn-check" name="result" id="result-@option" required checked="@(result == option)" @onchange="() => result = option" />
+                    <label class="btn btn-outline-light" for="result-@option">@option</label>
+                }
+            </div>
+        </fieldset>
+
+        <div class="log-pair">
+            <div>
+                <label class="form-label" for="score">Your score</label>
+                <input id="score" type="number" inputmode="numeric" min="0" max="100000" class="form-control" @bind="score" />
+            </div>
+            <div>
+                <label class="form-label" for="their-score">Their score</label>
+                <input id="their-score" type="number" inputmode="numeric" min="0" max="100000" class="form-control" @bind="opponentScore" />
+            </div>
+        </div>
+
+        <div class="log-pair">
+            <div>
+                <label class="form-label" for="army">Your army</label>
+                <select id="army" class="form-select" required @bind="armyListId">
+                    <option value="">Choose one</option>
+                    @foreach (var army in armies) { <option value="@army.Id">@army.Faction</option> }
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="their-army">Their army</label>
+                <select id="their-army" class="form-select" @bind="opponentArmyListId">
+                    <option value="">Not recorded</option>
+                    @foreach (var army in armies) { <option value="@army.Id">@army.Faction</option> }
+                </select>
+            </div>
+        </div>
+
+        <div class="log-pair">
+            <div>
+                <label class="form-label" for="opponent">Opponent</label>
+                <input id="opponent" class="form-control" maxlength="100" list="opponents" autocomplete="off" @bind="opponent" />
+                <datalist id="opponents">@foreach (var known in Known(g => g.Opponent)) { <option value="@known"></option> }</datalist>
+            </div>
+            <div>
+                <label class="form-label" for="scenario">Scenario</label>
+                <input id="scenario" class="form-control" maxlength="100" list="scenarios" autocomplete="off" @bind="scenario" />
+                <datalist id="scenarios">@foreach (var known in Known(g => g.Scenario)) { <option value="@known"></option> }</datalist>
+            </div>
+        </div>
+
+        <div class="log-pair">
+            <div>
+                <label class="form-label" for="played-on">Date</label>
+                <input id="played-on" type="date" class="form-control" required @bind="playedOn" />
+            </div>
+            <div>
+                <label class="form-label" for="turns">Turns played</label>
+                <input id="turns" type="number" inputmode="numeric" min="1" max="@Game.LastTurn" class="form-control" @bind="turns" />
+            </div>
+        </div>
+
+        <div>
+            <label class="form-label" for="campaign">Campaign</label>
+            <select id="campaign" class="form-select" @bind="campaignId">
+                <option value="">None</option>
+                @foreach (var campaign in log.Campaigns) { <option value="@campaign.Id">@campaign.Name</option> }
+            </select>
+        </div>
+
+        <div>
+            <label class="form-label" for="notes">Notes</label>
+            <textarea id="notes" class="form-control" rows="5" maxlength="5000" @bind="notes"></textarea>
+        </div>
+
+        <p class="form-error" role="alert">@error</p>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-accent" disabled="@busy">Save to your log</button>
+            <a class="btn btn-outline-light" href="@Back">Cancel</a>
+            @if (Id is not null)
+            {
+                @if (deleting)
+                {
+                    <button type="button" class="btn btn-danger" @onclick="DeleteAsync">Delete for good</button>
+                    <button type="button" class="btn btn-outline-light" @onclick="() => deleting = false">Keep</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-danger" @onclick="() => deleting = true">Delete</button>
+                }
+            }
+        </div>
+    </form>
+}
+
+@code {
+    private GameLog? log;
+    private List<ArmyListSummary>? armies;
+    private bool missing;
+    private bool busy;
+    private bool deleting;
+    private string? error;
+
+    private readonly Guid newId = Guid.CreateVersion7();
+    private GameResult? result;
+    private int? score;
+    private int? opponentScore;
+    private string armyListId = "";
+    private string opponentArmyListId = "";
+    private string opponent = "";
+    private string scenario = "";
+    private DateOnly playedOn = DateOnly.FromDateTime(DateTime.Now);
+    private int? turns;
+    private string campaignId = "";
+    private string notes = "";
+
+    /// <summary>Null for a new one.</summary>
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "campaign")]
+    private Guid? ForCampaign { get; set; }
+
+    /// <summary>Set when coming from the tracker, to log the game in progress and then end it.</summary>
+    [SupplyParameterFromQuery(Name = "finish")]
+    private bool Finish { get; set; }
+
+    private bool Finishing => Finish && Id is null && Games.Game is not null;
+
+    private string Heading => Id is null ? "Log a game" : "Logged game";
+
+    private string Back => Finish ? "play" : Guid.TryParse(campaignId, out var campaign) ? $"campaigns/{campaign}" : "campaigns";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        (log, error) = await Log.GetAsync();
+        armies = (await Armies.GetSummariesAsync()).Value;
+        if (log is null || armies is null)
+        {
+            error ??= "Could not reach the Kompanion. Check your connection and try again.";
+            return;
+        }
+
+        if (Id is null)
+        {
+            campaignId = ForCampaign?.ToString() ?? "";
+            if (Finish)
+            {
+                await Games.LoadAsync();
+                (armyListId, turns) = (Games.Game?.ArmyListId ?? "", Games.Game?.Turn);
+            }
+
+            return;
+        }
+
+        if (log.Games.FirstOrDefault(g => g.Id == Id) is not { } game)
+        {
+            missing = true;
+            return;
+        }
+
+        (result, score, opponentScore, playedOn, turns) = (game.Result, game.Score, game.OpponentScore, game.PlayedOn, game.Turns);
+        (armyListId, opponentArmyListId, opponent) = (game.ArmyListId, game.OpponentArmyListId ?? "", game.Opponent ?? "");
+        (scenario, campaignId, notes) = (game.Scenario ?? "", game.CampaignId?.ToString() ?? "", game.Notes ?? "");
+    }
+
+    /// <summary>What was typed before, to pick from.</summary>
+    private IEnumerable<string> Known(Func<LoggedGame, string?> field) => log!.Games.Select(field).OfType<string>().Distinct().Order();
+
+    private static string? OrNull(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        error = await Log.SaveAsync(new LoggedGame(
+            // The same id each time, so trying again after a lost answer does not log it twice.
+            Id ?? newId, Guid.TryParse(campaignId, out var campaign) ? campaign : null, playedOn, result!.Value, armyListId, OrNull(opponent),
+            OrNull(opponentArmyListId), OrNull(scenario), score, opponentScore, turns, OrNull(notes)));
+        busy = false;
+        if (error is null)
+        {
+            if (Finishing)
+            {
+                await Games.SetAsync(null);
+            }
+
+            Navigation.NavigateTo(Guid.TryParse(campaignId, out _) ? $"campaigns/{campaignId}" : "campaigns");
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        error = await Log.DeleteGameAsync(Id!.Value);
+        if (error is null)
+        {
+            Navigation.NavigateTo("campaigns");
+        }
+    }
+}

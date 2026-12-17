@@ -1,0 +1,131 @@
+@page "/campaigns/{Id:guid}"
+@attribute [Authorize]
+@using Kompanion.Client.Log
+@using Kompanion.Core.Log
+@inject LogStore Log
+@inject NavigationManager Navigation
+
+<PageTitle>@(campaign?.Name ?? "Campaign") – Konflikt '47 Kompanion</PageTitle>
+
+<p class="mb-2"><a href="campaigns">All campaigns and games</a></p>
+
+<p class="form-error" role="alert">@error</p>
+
+@if (missing)
+{
+    <h1>Campaign not found</h1>
+    <p>It may have been deleted on another device.</p>
+}
+else if (campaign is null)
+{
+    @if (error is null)
+    {
+        <p role="status">Loading…</p>
+    }
+    else
+    {
+        <button type="button" class="btn btn-outline-light" @onclick="LoadAsync">Try again</button>
+    }
+}
+else
+{
+    <div class="play-bar">
+        <h1>@campaign.Name</h1>
+        <a class="btn btn-accent ms-auto" href="campaigns/games/new?campaign=@campaign.Id">Log a game</a>
+    </div>
+
+    @if (editing)
+    {
+        <form class="account-form mb-4" @onsubmit="SaveAsync">
+            <div>
+                <label class="form-label" for="name">Name</label>
+                <input id="name" class="form-control" maxlength="100" required @bind="name" />
+            </div>
+            <div>
+                <label class="form-label" for="notes">Notes</label>
+                <textarea id="notes" class="form-control" rows="6" maxlength="5000" @bind="notes"></textarea>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-accent">Save</button>
+                <button type="button" class="btn btn-outline-light" @onclick="() => editing = false">Cancel</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        @if (campaign.Notes is not null)
+        {
+            <p class="log-notes">@campaign.Notes</p>
+        }
+        @if (games.Count > 0)
+        {
+            <TallyView Tally="Tally.Of(games)" />
+            <div class="mt-4"><GameRows Games="games" /></div>
+        }
+        else
+        {
+            <p>No games in this campaign yet.</p>
+        }
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
+            <button type="button" class="btn btn-outline-light" @onclick="Edit">Edit name and notes</button>
+            @if (deleting)
+            {
+                <button type="button" class="btn btn-danger" @onclick="DeleteAsync">Delete campaign</button>
+                <button type="button" class="btn btn-outline-light" @onclick="() => deleting = false">Keep</button>
+                <span>Its games stay in your log.</span>
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline-danger" @onclick="() => deleting = true">Delete</button>
+            }
+        </div>
+    }
+}
+
+@code {
+    private Campaign? campaign;
+    private List<LoggedGame> games = [];
+    private string name = "";
+    private string notes = "";
+    private bool editing;
+    private bool deleting;
+    private bool missing;
+    private string? error;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        (var log, error) = await Log.GetAsync();
+        if (log is not null)
+        {
+            campaign = log.Campaigns.FirstOrDefault(c => c.Id == Id);
+            games = log.Games.Where(g => g.CampaignId == Id).ToList();
+            missing = campaign is null;
+        }
+    }
+
+    private void Edit() => (name, notes, editing) = (campaign!.Name, campaign.Notes ?? "", true);
+
+    private async Task SaveAsync()
+    {
+        var changed = campaign! with { Name = name.Trim(), Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim() };
+        error = await Log.SaveAsync(changed);
+        if (error is null)
+        {
+            (campaign, editing) = (changed, false);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        error = await Log.DeleteCampaignAsync(Id);
+        if (error is null)
+        {
+            Navigation.NavigateTo("campaigns");
+        }
+    }
+}

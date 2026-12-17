@@ -2,7 +2,7 @@
 
 A web companion for the tabletop game Konflikt '47. Its main job will be to remind players, turn by turn, which rules apply to the unit they are activating. Around that: an army list builder, an in-game tracker, a rules reference and a campaign log.
 
-**Status:** signed-in players can browse the units of all five armies, and track a game with reminders of the rules that matter for each unit. They can build army lists and play them. The campaign log is not built yet. See [how reminders work](docs/REMINDERS.md). See the [plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md).
+**Status:** signed-in players can browse the units of all five armies, and track a game with reminders of the rules that matter for each unit. They can build army lists, play them, and log the results in campaigns. See [how reminders work](docs/REMINDERS.md). See the [plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md).
 
 The official rules and army lists are free at <https://www.konflikt47.com/rift>.
 
