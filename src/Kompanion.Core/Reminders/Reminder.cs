@@ -33,6 +33,7 @@ public enum SourceDocumentKind
     Faq,
     FieldManual,
     ArmyList,
+    Rulebook,
 }
 
 /// <summary>Every part that is given has to hold. Lists hold when any entry does.</summary>
@@ -97,6 +98,8 @@ public enum RiftState
     /// <summary>At least one die is Active or Surging, so it can be exhausted to do something.</summary>
     Ready,
     Surging,
+
+    /// <summary>Every die it has on the table is Exhausted: the strongest die decides.</summary>
     Exhausted,
 
     /// <summary>A Rift unit with no dice of its own on the table.</summary>

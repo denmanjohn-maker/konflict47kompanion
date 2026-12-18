@@ -97,7 +97,18 @@ public class ReminderTests
 
         Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Surging]), r => r is { Title: "Surging", Text: "Gain Fast.", Source: "Army list, page 20" });
         Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Exhausted]), r => r is { Title: "Exhausted", Text: "Lose Fast." });
-        Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Active]), r => r.Title == "Exhausted" && r.Text.Contains("check the rulebook"));
+    }
+
+    [Fact]
+    public void The_strongest_rift_die_decides()
+    {
+        var unit = Squad(rift: Rift());
+
+        Assert.DoesNotContain("Exhausted", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Active])));
+        Assert.DoesNotContain("Exhausted", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Surging])));
+        Assert.Contains("Surging", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Surging])));
+        // A die back in the bag is not with the unit.
+        Assert.Contains("Exhausted", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.InBag])));
     }
 
     [Fact]
@@ -124,5 +135,29 @@ public class ReminderTests
 
     [Fact]
     public void Names_rules_it_cannot_explain() =>
-        Assert.Equal(["Fanatics"], Engine.NotCovered(Squad(["Fanatics", "Flight", "Deadly (2)"])));
+        Assert.Equal(["Made Up"], Engine.NotCovered(Squad(["Made Up", "Flight", "Deadly (2)"])));
+
+    [Theory]
+    [InlineData("Engineers"), InlineData("Fanatics"), InlineData("Fast"), InlineData("Fieldcraft"), InlineData("Green"), InlineData("Horror")]
+    [InlineData("Infiltrator"), InlineData("Large"), InlineData("Shirkers"), InlineData("Sniper"), InlineData("Stubborn"), InlineData("Tank Hunters")]
+    [InlineData("Wide Formation"), InlineData("Medic"), InlineData("Gun Shield"), InlineData("Flak"), InlineData("Amphibious")]
+    [InlineData("Armoured All Round"), InlineData("Command Vehicle"), InlineData("Medical Vehicle"), InlineData("Multi-Legged"), InlineData("Open-topped")]
+    [InlineData("Reinforced Front Armour"), InlineData("Single-crew Walker"), InlineData("Slow"), InlineData("Turn on the Spot"), InlineData("Two-legged")]
+    public void Explains_the_rulebook_s_special_rules(string rule) =>
+        Assert.Empty(Engine.NotCovered(Squad([rule])));
+
+    [Fact]
+    public void Fast_depends_on_what_the_unit_is()
+    {
+        Assert.Contains(At(Moment.Run, Squad(["Fast"])), r => r is { Title: "Fast", Source: "Rulebook, page 103" } && r.Text.Contains("16\""));
+        Assert.Contains(At(Moment.Run, Squad(["Fast"], category: "Walkers")), r => r.Title == "Fast" && r.Text.Contains("24\""));
+    }
+
+    [Fact]
+    public void A_medic_is_not_asked_whether_a_medic_is_close()
+    {
+        Assert.Contains("Is a Medic close?", Titles(At(Moment.UnderFire, Squad())));
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(["Medic"]))));
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(category: "Vehicles"))));
+    }
 }

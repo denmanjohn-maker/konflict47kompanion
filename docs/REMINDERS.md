@@ -27,11 +27,12 @@ Everything in these files is public, in the repository and in the web app.
 | FAQ & Errata v1.5 (December 2026) | Rules it clarifies or changes |
 | Field Manual (September 2025) | Order Tests, Ambush, Rally. Its missions simplify some rules. |
 | Army lists (December 2026) | Army rules, unit rules, Rift enhancements |
+| Rulebook (2nd printing, February 2026) | Unit and vehicle special rules, Medics, Gun Shields, Flak, and which Rift Die counts |
+
+The rulebook is not a free download, so it is not fetched by anything here. To check a reminder against it, put your own copy in `data/raw`, which Git ignores.
 
 ## What is missing
 
-The rulebook could not be downloaded when this was written: Warlord's link was broken. Rules that only it explains, such as Fast, Fanatics, Infiltrator, Stubborn and Medic, have no reminders. The unit page in a game lists them by name instead.
+Every special rule that a unit in the five army lists has now has a reminder. A rule that a later edition adds will be listed by name on the unit page in a game until someone writes one.
 
-It should also settle how Surging and Exhausted apply to a unit whose Rift Dice show different faces.
-
-Special platoon rules are not covered either.
+Special platoon rules are not covered.

@@ -88,7 +88,7 @@ else
 
 @if (Engine.NotCovered(Unit) is { Count: > 0 } others)
 {
-    <p class="source-note">Also has @string.Join(", ", others). Only the rulebook explains these, so there are no reminders for them yet.</p>
+    <p class="source-note">Also has @string.Join(", ", others). There are no reminders for these yet.</p>
 }
 
 <button type="button" class="btn btn-outline-danger mt-3" @onclick="() => Change(State with { Destroyed = true })">Unit destroyed</button>
