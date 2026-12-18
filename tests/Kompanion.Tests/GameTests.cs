@@ -73,7 +73,36 @@ public class GameTests
         Assert.Equal(7, Game.New("beasts").Add(pack, "Regular", models: 7).Units[0].Models);
 
         var old = Game.New("beasts") with { Units = [new GameUnit(Guid.NewGuid(), "badger", 1, "Regular", null, 0, [], false), new GameUnit(Guid.NewGuid(), "gone", 1, "Regular", null, 0, [], false)] };
-        Assert.Equal([3, 0], old.CountModels(new Dictionary<string, Unit> { ["badger"] = pack }).Units.Select(u => u.Models));
+        Assert.Equal([3, 0], old.CountModels("beasts", new Dictionary<string, Unit> { ["badger"] = pack }).Units.Select(u => u.Models));
+    }
+
+    [Fact]
+    public void The_opponent_s_side_is_tracked_alongside_your_own()
+    {
+        // Adding their units means nothing until their army is named.
+        Assert.Null(With(1).AddOpposing(Badger, "Regular").Opponent);
+
+        var game = With(2).Against("beasts").AddOpposing(Badger, "Regular").AddOpposing(Badger, "Regular");
+        var mine = game.Units[0].Id;
+        var theirs = game.Opponent!.Units.Select(u => u.Id).ToList();
+
+        // Both sides can field the same unit, each with its own numbers.
+        Assert.Equal([1, 2], game.Opponent.Units.Select(u => u.Number));
+        Assert.Equal((2, 2), (game.StillToAct, game.Opponent.StillToAct));
+        Assert.Equal(("beasts", "beasts", null), (game.ArmyOf(mine), game.ArmyOf(theirs[0]), game.ArmyOf(Guid.NewGuid())));
+
+        game = game.Change(theirs[0], u => u.Give(Order.Ambush)).Change(theirs[1], u => u.Give(Order.Run)).Change(mine, u => u.Give(Order.Fire));
+        Assert.Equal((1, 0), (game.StillToAct, game.Opponent!.StillToAct));
+
+        var next = game.EndTurn(new HashSet<Guid> { theirs[0] });
+        Assert.Equal([Order.Ambush, null], next.Opponent!.Units.Select(u => u.Order));
+        Assert.Equal(2, next.StillToAct);
+
+        Assert.Single(next.Remove(theirs[1]).Opponent!.Units);
+        Assert.Equal(4, next.Everyone.Count());
+        // Naming the same army again keeps their units; another army starts their side again.
+        Assert.Equal(2, next.Against("beasts").Opponent!.Units.Count);
+        Assert.Empty(next.Against("birds").Opponent!.Units);
     }
 
     [Fact]

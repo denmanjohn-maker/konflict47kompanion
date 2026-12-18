@@ -23,8 +23,11 @@ public enum RiftDie
     InBag,
 }
 
-/// <summary>One player's side of a game. It names units by id, so it holds no army list data itself.</summary>
-public record Game(string ArmyListId, int Turn, IReadOnlyList<GameUnit> Units)
+/// <summary>A game: the player's own side, and their opponent's once it has been added. It names units by id, so it holds no army list data itself.</summary>
+/// <param name="ArmyListId">The player's own army.</param>
+/// <param name="Units">The player's own units.</param>
+/// <param name="Opponent">Null when only one side is tracked, as in every game saved before there were two.</param>
+public record Game(string ArmyListId, int Turn, IReadOnlyList<GameUnit> Units, Side? Opponent = null)
 {
     public const int LastTurn = 7;
 
@@ -34,33 +37,65 @@ public record Game(string ArmyListId, int Turn, IReadOnlyList<GameUnit> Units)
 
     public int StillToAct => InPlay.Count(u => u.Order is null);
 
+    /// <summary>Both sides' units.</summary>
+    public IEnumerable<GameUnit> Everyone => Opponent is null ? Units : Units.Concat(Opponent.Units);
+
+    /// <summary>The army of the side a unit is on, or null when it is in neither.</summary>
+    public string? ArmyOf(Guid id) =>
+        Units.Any(u => u.Id == id) ? ArmyListId : Opponent?.Units.Any(u => u.Id == id) == true ? Opponent.ArmyListId : null;
+
     /// <param name="gear">The options it was bought with.</param>
     /// <param name="models">How many models it starts with, when that is more or fewer than its entry gives it.</param>
-    public Game Add(Unit unit, string quality, IReadOnlyList<string>? gear = null, int? models = null)
-    {
-        var number = Units.Where(u => u.UnitId == unit.Id).Select(u => u.Number).DefaultIfEmpty(0).Max() + 1;
-        // Rift units start the game with their dice set to Active, and a point of Rift Mastery brings one more.
-        var dice = Enumerable.Repeat(RiftDie.Active, (unit.Rift?.Dice ?? 0) + (gear?.Count(g => g == "Rift Mastery") ?? 0)).ToList();
-        return this with { Units = [.. Units, new GameUnit(Guid.NewGuid(), unit.Id, number, quality, null, 0, dice, false, gear, models ?? EntryCalculator.StartingModels(unit))] };
-    }
+    public Game Add(Unit unit, string quality, IReadOnlyList<string>? gear = null, int? models = null) =>
+        this with { Units = Side.Added(Units, unit, quality, gear, models) };
 
-    public Game Remove(Guid id) => this with { Units = Units.Where(u => u.Id != id).ToList() };
+    /// <summary>Starts tracking the opponent, or changes their army, which empties their side.</summary>
+    public Game Against(string armyListId) => Opponent?.ArmyListId == armyListId ? this : this with { Opponent = new Side(armyListId, []) };
 
-    public Game Change(Guid id, Func<GameUnit, GameUnit> change) =>
-        this with { Units = Units.Select(u => u.Id == id ? change(u) : u).ToList() };
+    /// <summary>Adds a unit to the opponent's side. Nothing happens until <see cref="Against"/> has named their army.</summary>
+    public Game AddOpposing(Unit unit, string quality, int? models = null) =>
+        Opponent is null ? this : this with { Opponent = Opponent with { Units = Side.Added(Opponent.Units, unit, quality, null, models) } };
+
+    public Game Remove(Guid id) => OnBoth(units => units.Where(u => u.Id != id).ToList());
+
+    public Game Change(Guid id, Func<GameUnit, GameUnit> change) => OnBoth(units => units.Select(u => u.Id == id ? change(u) : u).ToList());
 
     /// <summary>Gives a starting size to units from games saved before models were counted.</summary>
-    public Game CountModels(IReadOnlyDictionary<string, Unit> units) => this with
+    /// <param name="army">The army list id that <paramref name="units"/> belong to: only that side is counted.</param>
+    public Game CountModels(string army, IReadOnlyDictionary<string, Unit> units)
     {
-        Units = Units.Select(u => u.Models == 0 && units.TryGetValue(u.UnitId, out var unit) ? u with { Models = EntryCalculator.StartingModels(unit) } : u).ToList(),
-    };
+        IReadOnlyList<GameUnit> Count(IReadOnlyList<GameUnit> side) =>
+            side.Select(u => u.Models == 0 && units.TryGetValue(u.UnitId, out var unit) ? u with { Models = EntryCalculator.StartingModels(unit) } : u).ToList();
 
-    /// <param name="keeping">Units on Ambush or Down whose order stays for the next turn.</param>
-    public Game EndTurn(IReadOnlySet<Guid> keeping) => this with
+        return this with
+        {
+            Units = ArmyListId == army ? Count(Units) : Units,
+            Opponent = Opponent?.ArmyListId == army ? Opponent with { Units = Count(Opponent.Units) } : Opponent,
+        };
+    }
+
+    /// <param name="keeping">Units on Ambush or Down, on either side, whose order stays for the next turn.</param>
+    public Game EndTurn(IReadOnlySet<Guid> keeping) =>
+        OnBoth(units => units.Select(u => u.MayKeepOrder && keeping.Contains(u.Id) ? u : u with { Order = null }).ToList()) with { Turn = Math.Min(Turn + 1, LastTurn) };
+
+    private Game OnBoth(Func<IReadOnlyList<GameUnit>, IReadOnlyList<GameUnit>> change) =>
+        this with { Units = change(Units), Opponent = Opponent is null ? null : Opponent with { Units = change(Opponent.Units) } };
+}
+
+/// <summary>The opponent's army and units.</summary>
+public record Side(string ArmyListId, IReadOnlyList<GameUnit> Units)
+{
+    public IEnumerable<GameUnit> InPlay => Units.Where(u => !u.Destroyed);
+
+    public int StillToAct => InPlay.Count(u => u.Order is null);
+
+    internal static IReadOnlyList<GameUnit> Added(IReadOnlyList<GameUnit> units, Unit unit, string quality, IReadOnlyList<string>? gear, int? models)
     {
-        Turn = Math.Min(Turn + 1, LastTurn),
-        Units = Units.Select(u => u.MayKeepOrder && keeping.Contains(u.Id) ? u : u with { Order = null }).ToList(),
-    };
+        var number = units.Where(u => u.UnitId == unit.Id).Select(u => u.Number).DefaultIfEmpty(0).Max() + 1;
+        // Rift units start the game with their dice set to Active, and a point of Rift Mastery brings one more.
+        var dice = Enumerable.Repeat(RiftDie.Active, (unit.Rift?.Dice ?? 0) + (gear?.Count(g => g == "Rift Mastery") ?? 0)).ToList();
+        return [.. units, new GameUnit(Guid.NewGuid(), unit.Id, number, quality, null, 0, dice, false, gear, models ?? EntryCalculator.StartingModels(unit))];
+    }
 }
 
 /// <param name="Number">Tells apart several of the same unit.</param>

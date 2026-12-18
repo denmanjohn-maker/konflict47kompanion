@@ -1020,6 +1020,18 @@ input[type="date"] {
     padding: 0;
 }
 
+/* Yours and theirs, when both sides are tracked. */
+.side-heading {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.side-heading:first-child {
+    margin-top: 0;
+}
+
 .unit-button > .icon {
     grid-row: 1 / span 2;
     width: 1.75rem;
