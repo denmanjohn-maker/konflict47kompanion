@@ -191,6 +191,8 @@ else
             {
                 await Games.LoadAsync();
                 (armyListId, turns) = (Games.Game?.ArmyListId ?? "", Games.Game?.Turn);
+                // Everything the tracker knows, for the player to correct.
+                (opponentArmyListId, notes) = (Games.Game?.Opponent?.ArmyListId ?? "", Games.Game?.Losses() ?? "");
             }
 
             return;
