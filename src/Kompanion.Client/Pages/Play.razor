@@ -79,7 +79,13 @@ else
                 {
                     <li @key="state.Id">
                         <span>@NameOf(state) <small class="text-body-secondary">@state.Quality</small></span>
-                        <button type="button" class="btn btn-outline-light" aria-label="Remove @NameOf(state)" @onclick="() => Store.SetAsync(Game.Remove(state.Id))">Remove</button>
+                        <span class="d-flex flex-wrap align-items-center gap-3">
+                            @if (CountsModels(state))
+                            {
+                                <Stepper Label="@($"Models in {NameOf(state)}")" Value="state.Models" Min="1" Max="GameUnit.MaxModels" OnChange="size => Store.SetAsync(Game.Change(state.Id, u => u.WithModels(size)))" />
+                            }
+                            <button type="button" class="btn btn-outline-light" aria-label="Remove @NameOf(state)" @onclick="() => Store.SetAsync(Game.Remove(state.Id))">Remove</button>
+                        </span>
                     </li>
                 }
             </ul>
@@ -106,24 +112,41 @@ else
                     {
                         <li @key="state.Id">
                             <span>@NameOf(state) <small class="text-body-secondary">@state.Quality</small></span>
-                            <button type="button" class="btn btn-outline-light" aria-label="Remove their @NameOf(state)" @onclick="() => Store.SetAsync(Game.Remove(state.Id))">Remove</button>
+                            <span class="d-flex flex-wrap align-items-center gap-3">
+                                @if (CountsModels(state))
+                                {
+                                    <Stepper Label="@($"Models in their {NameOf(state)}")" Value="state.Models" Min="1" Max="GameUnit.MaxModels" OnChange="size => Store.SetAsync(Game.Change(state.Id, u => u.WithModels(size)))" />
+                                }
+                                <button type="button" class="btn btn-outline-light" aria-label="Remove their @NameOf(state)" @onclick="() => Store.SetAsync(Game.Remove(state.Id))">Remove</button>
+                            </span>
                         </li>
                     }
                 </ul>
             }
             <UnitPicker Army="opposing" Label="Add their units" Id="add-opposing" OnAdd="added => Store.SetAsync(Game!.AddOpposing(added.Unit, added.Quality))" />
+            <p class="text-body-secondary mt-2">A squad bought larger than its entry? Set how many models it has once it is added.</p>
         }
         @if (Game.Turn == 1)
         {
             <h2 class="h5 mt-4">Before the first turn</h2>
             <ReminderList Reminders="Setup" />
+            @if (TheirSetup is { Count: > 0 } theirs)
+            {
+                <h3 class="side-heading">For @opposing!.Faction</h3>
+                <ReminderList Reminders="theirs" />
+            }
         }
         <button type="button" class="btn btn-outline-danger mt-4" @onclick="AbandonAsync">Discard this game</button>
     }
     else if (ending)
     {
         <h2 class="h5 mt-4">End of turn @Game.Turn</h2>
-        <ReminderList Reminders="Engine.Evaluate(new ReminderContext(Game.ArmyListId, Game.Turn, Moment.TurnEnd))" />
+        <ReminderList Reminders="ForArmy(Moment.TurnEnd)" />
+        @if (ForTheirArmy(Moment.TurnEnd) is { Count: > 0 } theirs)
+        {
+            <h3 class="side-heading">For @opposing!.Faction</h3>
+            <ReminderList Reminders="theirs" />
+        }
         @if (Game.Everyone.Where(u => u.MayKeepOrder).ToList() is { Count: > 0 } keepers)
         {
             <fieldset class="keepers">
@@ -199,7 +222,12 @@ else
                 else
                 {
                     <h2 class="h5">During turn @Game.Turn</h2>
-                    <ReminderList Reminders="Engine.Evaluate(new ReminderContext(Game.ArmyListId, Game.Turn, Moment.TurnStart))" />
+                    <ReminderList Reminders="ForArmy(Moment.TurnStart)" />
+                    @if (ForTheirArmy(Moment.TurnStart) is { Count: > 0 } theirs)
+                    {
+                        <h3 class="side-heading">For @opposing!.Faction</h3>
+                        <ReminderList Reminders="theirs" />
+                    }
                     <p class="text-body-secondary">Choose a unit when one of @(Game.Opponent is null ? "your" : "its side's") Order Dice is drawn.</p>
                 }
             </div>
@@ -421,10 +449,31 @@ else
         return string.Join(". ", facts);
     }
 
+    /// <summary>Vehicles take damage results, not casualties.</summary>
+    private bool CountsModels(GameUnit state) => state.Models > 0 && ReminderEngine.KindOf(UnitOf(state)) != UnitKind.Vehicle;
+
+    /// <summary>Reminders for the player's whole army at a point in the turn.</summary>
+    private IReadOnlyList<Reminder> ForArmy(Moment moment) => Engine.Evaluate(new ReminderContext(Game!.ArmyListId, Game.Turn, moment));
+
+    /// <summary>What the opponent's army adds to <see cref="ForArmy"/>: its own rules, without the ones both sides share.</summary>
+    private List<Reminder> ForTheirArmy(Moment moment) => Game!.Opponent is { } side && opposing is not null
+        ? Engine.Evaluate(new ReminderContext(side.ArmyListId, Game.Turn, moment)).Except(ForArmy(moment)).ToList()
+        : [];
+
     /// <summary>Setup reminders for the army and every unit in it, each shown once.</summary>
     private List<Reminder> Setup => Game!.Units
         .SelectMany(u => Engine.Evaluate(new ReminderContext(Game.ArmyListId, 1, Moment.Setup, units[u.UnitId], u)))
         .Concat(Engine.Evaluate(new ReminderContext(Game.ArmyListId, 1, Moment.Setup)))
         .Distinct()
         .ToList();
+
+    /// <summary>The same for the opponent's side, leaving out what is already shown for the player's.</summary>
+    private List<Reminder> TheirSetup => Game!.Opponent is { } side && opposing is not null
+        ? side.Units
+            .SelectMany(u => Engine.Evaluate(new ReminderContext(side.ArmyListId, 1, Moment.Setup, theirUnits[u.UnitId], u)))
+            .Concat(Engine.Evaluate(new ReminderContext(side.ArmyListId, 1, Moment.Setup)))
+            .Distinct()
+            .Except(Setup)
+            .ToList()
+        : [];
 }

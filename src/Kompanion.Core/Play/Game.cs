@@ -127,7 +127,17 @@ public record GameUnit(
     Guid Id, string UnitId, int Number, string Quality, Order? Order, int Pins, IReadOnlyList<RiftDie> RiftDice, bool Destroyed,
     IReadOnlyList<string>? Gear = null, int Models = 0, int Lost = 0)
 {
+    /// <summary>The most models a unit can have in a game.</summary>
+    public const int MaxModels = 100;
+
     public int Remaining => Math.Max(0, Models - Lost);
+
+    /// <summary>Changes how many models it started with, for a squad bought larger than its entry. Casualties stay as they are.</summary>
+    public GameUnit WithModels(int models)
+    {
+        var size = Math.Clamp(models, 1, MaxModels);
+        return this with { Models = size, Lost = Math.Min(Lost, Destroyed ? size : size - 1) };
+    }
 
     /// <summary>Sets how many models are casualties. Losing the last one destroys the unit.</summary>
     public GameUnit WithLost(int lost)

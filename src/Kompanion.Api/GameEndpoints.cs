@@ -12,7 +12,6 @@ public static class GameEndpoints
 {
     private const int MaxUnits = 200;
     private const int MaxRiftDice = 20;
-    private const int MaxModels = 100;
 
     public static void MapGame(this IEndpointRouteBuilder routes)
     {
@@ -70,6 +69,6 @@ public static class GameEndpoints
 
     private static bool AreReasonable(IReadOnlyList<GameUnit>? units) =>
         units is { Count: <= MaxUnits }
-        && units.All(u => u is { UnitId.Length: > 0 and <= 200, Quality.Length: > 0 and <= 50, Pins: >= 0, RiftDice.Count: <= MaxRiftDice, Models: >= 0 and <= MaxModels, Lost: >= 0 }
+        && units.All(u => u is { UnitId.Length: > 0 and <= 200, Quality.Length: > 0 and <= 50, Pins: >= 0, RiftDice.Count: <= MaxRiftDice, Models: >= 0 and <= GameUnit.MaxModels, Lost: >= 0 }
             && u.Lost <= u.Models);
 }

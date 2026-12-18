@@ -67,6 +67,18 @@ public class GameTests
     }
 
     [Fact]
+    public void A_squad_bought_larger_can_be_given_its_real_size()
+    {
+        var unit = Game.New("beasts").Add(Badger with { Composition = "1 Leader and 2 Badgers" }, "Regular").Units[0];
+
+        Assert.Equal((8, 8), (unit.WithModels(8).Models, unit.WithModels(8).Remaining));
+        Assert.Equal((6, 5), (unit.WithModels(8).WithLost(3).WithModels(6).Models, unit.WithModels(8).WithLost(5).WithModels(6).Lost));
+        // It never drops to nothing while the unit is in play, and has a ceiling.
+        Assert.Equal((1, false), (unit.WithLost(2).WithModels(0).Remaining, unit.WithLost(2).WithModels(0).Destroyed));
+        Assert.Equal(GameUnit.MaxModels, unit.WithModels(1000).Models);
+    }
+
+    [Fact]
     public void Units_added_by_hand_can_be_given_a_size_and_old_games_get_one()
     {
         var pack = Badger with { Composition = "1 Leader and 2 Badgers" };

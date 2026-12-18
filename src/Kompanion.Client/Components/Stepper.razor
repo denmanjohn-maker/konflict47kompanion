@@ -1,5 +1,5 @@
 <span class="stepper" role="group" aria-label="@Label">
-    <button type="button" class="btn btn-outline-light" aria-label="Fewer: @Label" disabled="@(Value <= 0)" @onclick="() => OnChange.InvokeAsync(Value - 1)">−</button>
+    <button type="button" class="btn btn-outline-light" aria-label="Fewer: @Label" disabled="@(Value <= Min)" @onclick="() => OnChange.InvokeAsync(Value - 1)">−</button>
     <output>@Value</output>
     <button type="button" class="btn btn-outline-light" aria-label="More: @Label" disabled="@(Value >= Max)" @onclick="() => OnChange.InvokeAsync(Value + 1)">+</button>
 </span>
@@ -10,6 +10,9 @@
 
     [Parameter, EditorRequired]
     public int Value { get; set; }
+
+    [Parameter]
+    public int Min { get; set; }
 
     [Parameter]
     public int Max { get; set; } = int.MaxValue;
