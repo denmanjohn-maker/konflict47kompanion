@@ -9,8 +9,10 @@ public class ReminderTests
 {
     private static readonly ReminderEngine Engine = ReminderEngine.Load();
 
-    private static Unit Squad(string[]? rules = null, RiftUnit? rift = null, string category = "Infantry", string type = "Basic Infantry", HeroStatistics? hero = null) => new(
-        "squad", "Squad", 20, category, null, type, null, null, ["Rifle"], [],
+    private static Unit Squad(
+        string[]? rules = null, RiftUnit? rift = null, string category = "Infantry", string type = "Basic Infantry", HeroStatistics? hero = null,
+        string? composition = null) => new(
+        "squad", "Squad", 20, category, null, type, composition, null, ["Rifle"], [],
         [new Movement("Whilst Fast", "8\"", "16\""), new Movement("Otherwise", "6\"", "12\"")],
         [new Profile("Inexperienced", 10, "3+", 8), new Profile("Veteran", 20, "5+", 10)],
         (rules ?? []).Select(r => new SpecialRule(r, false)).ToList(), hero, rift, [], [], null, null);
@@ -97,7 +99,18 @@ public class ReminderTests
 
         Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Surging]), r => r is { Title: "Surging", Text: "Gain Fast.", Source: "Army list, page 20" });
         Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Exhausted]), r => r is { Title: "Exhausted", Text: "Lose Fast." });
-        Assert.Contains(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Active]), r => r.Title == "Exhausted" && r.Text.Contains("check the rulebook"));
+    }
+
+    [Fact]
+    public void The_strongest_rift_die_decides()
+    {
+        var unit = Squad(rift: Rift());
+
+        Assert.DoesNotContain("Exhausted", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Active])));
+        Assert.DoesNotContain("Exhausted", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Surging])));
+        Assert.Contains("Surging", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Surging])));
+        // A die back in the bag is not with the unit.
+        Assert.Contains("Exhausted", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.InBag])));
     }
 
     [Fact]
@@ -124,5 +137,45 @@ public class ReminderTests
 
     [Fact]
     public void Names_rules_it_cannot_explain() =>
-        Assert.Equal(["Fanatics"], Engine.NotCovered(Squad(["Fanatics", "Flight", "Deadly (2)"])));
+        Assert.Equal(["Made Up"], Engine.NotCovered(Squad(["Made Up", "Flight", "Deadly (2)"])));
+
+    [Theory]
+    [InlineData("Engineers"), InlineData("Fanatics"), InlineData("Fast"), InlineData("Fieldcraft"), InlineData("Green"), InlineData("Horror")]
+    [InlineData("Infiltrator"), InlineData("Large"), InlineData("Shirkers"), InlineData("Sniper"), InlineData("Stubborn"), InlineData("Tank Hunters")]
+    [InlineData("Wide Formation"), InlineData("Medic"), InlineData("Gun Shield"), InlineData("Flak"), InlineData("Amphibious")]
+    [InlineData("Armoured All Round"), InlineData("Command Vehicle"), InlineData("Medical Vehicle"), InlineData("Multi-Legged"), InlineData("Open-topped")]
+    [InlineData("Reinforced Front Armour"), InlineData("Single-crew Walker"), InlineData("Slow"), InlineData("Turn on the Spot"), InlineData("Two-legged")]
+    public void Explains_the_rulebook_s_special_rules(string rule) =>
+        Assert.Empty(Engine.NotCovered(Squad([rule])));
+
+    [Fact]
+    public void Fast_depends_on_what_the_unit_is()
+    {
+        Assert.Contains(At(Moment.Run, Squad(["Fast"])), r => r is { Title: "Fast", Source: "Rulebook, page 103" } && r.Text.Contains("16\""));
+        Assert.Contains(At(Moment.Run, Squad(["Fast"], category: "Walkers")), r => r.Title == "Fast" && r.Text.Contains("24\""));
+    }
+
+    [Fact]
+    public void A_medic_is_not_asked_whether_a_medic_is_close()
+    {
+        Assert.Contains("Is a Medic close?", Titles(At(Moment.UnderFire, Squad())));
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(["Medic"]))));
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(category: "Vehicles"))));
+    }
+
+    [Fact]
+    public void A_medic_cannot_help_rift_units_or_powered_armour()
+    {
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(composition: "1 NCO and 2 Soldiers in Grade 2 Powered Armour"))));
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(rift: Rift()))));
+        Assert.Contains("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(["Only Human"], rift: Rift()))));
+        Assert.Contains("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(category: "Artillery"))));
+    }
+
+    [Fact]
+    public void Observers_and_powered_armour_have_rulebook_reminders()
+    {
+        Assert.Contains("Call it in", Titles(At(Moment.Fire, Squad(type: "Forward Observer"))));
+        Assert.Contains("Powered Armour", Titles(At(Moment.UnderFire, Squad(composition: "1 Officer in Grade 1 Heavy Powered Armour"))));
+    }
 }

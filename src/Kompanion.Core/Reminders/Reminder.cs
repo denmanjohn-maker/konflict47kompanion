@@ -33,6 +33,7 @@ public enum SourceDocumentKind
     Faq,
     FieldManual,
     ArmyList,
+    Rulebook,
 }
 
 /// <summary>Every part that is given has to hold. Lists hold when any entry does.</summary>
@@ -76,6 +77,9 @@ public record ReminderCondition
     public RiftState? Rift { get; init; }
 
     public IReadOnlyList<int>? Turns { get; init; }
+
+    /// <summary>Whether a Medic can help it: infantry or artillery, out of Powered Armour, and not a Rift unit unless it is Only Human.</summary>
+    public bool? Treatable { get; init; }
 }
 
 public enum UnitKind
@@ -97,6 +101,8 @@ public enum RiftState
     /// <summary>At least one die is Active or Surging, so it can be exhausted to do something.</summary>
     Ready,
     Surging,
+
+    /// <summary>Every die it has on the table is Exhausted: the strongest die decides.</summary>
     Exhausted,
 
     /// <summary>A Rift unit with no dice of its own on the table.</summary>

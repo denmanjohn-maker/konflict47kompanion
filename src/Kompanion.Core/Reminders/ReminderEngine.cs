@@ -91,19 +91,22 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
 
         if (unit.Rift is { } rift && context.Moment is not (Moment.Rally or Moment.Down))
         {
-            // The documents this is written from do not say how a unit with dice on different faces counts.
-            var mixed = state.RiftDice.Where(d => d != RiftDie.InBag).Distinct().Count() > 1 ? " Its dice differ: check the rulebook for whether this applies." : "";
+            // The strongest die decides: Surging, then Active, then Exhausted (rulebook, page 57).
             if (rift.SurgingBonus is not null && state.RiftDice.Contains(RiftDie.Surging))
             {
-                yield return new Reminder("Surging", rift.SurgingBonus + "." + mixed, page, true);
+                yield return new Reminder("Surging", rift.SurgingBonus + ".", page, true);
             }
 
-            if (rift.ExhaustedPenalty is not null && state.RiftDice.Contains(RiftDie.Exhausted))
+            if (rift.ExhaustedPenalty is not null && AllExhausted(state))
             {
-                yield return new Reminder("Exhausted", rift.ExhaustedPenalty + "." + mixed, page, true);
+                yield return new Reminder("Exhausted", rift.ExhaustedPenalty + ".", page, true);
             }
         }
     }
+
+    /// <summary>It has dice on the table and none of them is Active or Surging.</summary>
+    private static bool AllExhausted(GameUnit state) =>
+        state.RiftDice.Contains(RiftDie.Exhausted) && !state.RiftDice.Any(d => d is RiftDie.Active or RiftDie.Surging);
 
     private static string LowerFirst(string text) => char.ToLowerInvariant(text[0]) + text[1..];
 
@@ -127,6 +130,12 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             "Walkers" or "Vehicles" or "Transports & Tows" => UnitKind.Vehicle,
             _ => UnitKind.Infantry,
         };
+
+    /// <summary>Medics cannot help Rift units or models in Powered Armour (rulebook, page 95).</summary>
+    private static bool Treatable(Unit unit, GameUnit state) =>
+        KindOf(unit) != UnitKind.Vehicle
+        && unit.Composition?.Contains("Powered Armour", StringComparison.OrdinalIgnoreCase) != true
+        && (unit.Rift is null || HasRule(unit, state, "Only Human"));
 
     private static IReadOnlyList<string> Gear(GameUnit state) => state.Gear ?? [];
 
@@ -175,6 +184,7 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             && (when.Weapon is null || unit.StandardWeapons.Any(w => Has(w, when.Weapon)) || Gear(state).Any(g => Has(g, when.Weapon)))
             && (when.Quality is null || when.Quality == state.Quality)
             && (when.Pinned is null || when.Pinned == state.Pins > 0)
+            && (when.Treatable is null || when.Treatable == Treatable(unit, state))
             && when.Hero switch
             {
                 null => true,
@@ -187,7 +197,7 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
                 null => true,
                 RiftState.Ready => ready,
                 RiftState.Surging => state.RiftDice.Contains(RiftDie.Surging),
-                RiftState.Exhausted => state.RiftDice.Contains(RiftDie.Exhausted),
+                RiftState.Exhausted => AllExhausted(state),
                 _ => unit.Rift is not null && state.RiftDice.All(d => d == RiftDie.InBag),
             };
     }
@@ -199,6 +209,7 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             SourceDocumentKind.QuickReference => "Quick Reference",
             SourceDocumentKind.Faq => "FAQ & Errata",
             SourceDocumentKind.FieldManual => "Field Manual",
+            SourceDocumentKind.Rulebook => "Rulebook",
             _ => "Army list",
         };
         var page = source.Page ?? unit?.Page;
