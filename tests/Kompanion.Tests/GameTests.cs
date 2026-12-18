@@ -106,6 +106,20 @@ public class GameTests
     }
 
     [Fact]
+    public void Says_what_each_side_lost()
+    {
+        var pack = Badger with { Composition = "1 Leader and 2 Badgers" };
+        var game = Game.New("beasts").Add(pack, "Regular").Add(pack, "Regular").Against("beasts").AddOpposing(pack, "Regular");
+        Assert.Null(game.Losses());
+
+        game = game.Change(game.Units[0].Id, u => u.WithLost(3)).Change(game.Units[1].Id, u => u.WithLost(1));
+        Assert.Equal("Mine: 1 of 2 units destroyed, 1 more model lost.", game.Losses());
+
+        game = game.Change(game.Opponent!.Units[0].Id, u => u with { Destroyed = true });
+        Assert.Equal("Mine: 1 of 2 units destroyed, 1 more model lost. Theirs: 1 of 1 units destroyed.", game.Losses());
+    }
+
+    [Fact]
     public void Pins_never_go_below_zero_and_turns_never_pass_the_last()
     {
         Assert.Equal(0, With(1).Units[0].WithPins(-1).Pins);

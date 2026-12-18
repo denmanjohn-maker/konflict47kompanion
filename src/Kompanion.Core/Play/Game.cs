@@ -78,6 +78,27 @@ public record Game(string ArmyListId, int Turn, IReadOnlyList<GameUnit> Units, S
     public Game EndTurn(IReadOnlySet<Guid> keeping) =>
         OnBoth(units => units.Select(u => u.MayKeepOrder && keeping.Contains(u.Id) ? u : u with { Order = null }).ToList()) with { Turn = Math.Min(Turn + 1, LastTurn) };
 
+    /// <summary>What each side lost, in a sentence each, for the game log. Null when nobody lost anything.</summary>
+    public string? Losses()
+    {
+        static string? Of(string whose, IReadOnlyList<GameUnit>? units)
+        {
+            if (units is not { Count: > 0 })
+            {
+                return null;
+            }
+
+            var destroyed = units.Count(u => u.Destroyed);
+            var others = units.Where(u => !u.Destroyed).Sum(u => u.Lost);
+            return destroyed + others == 0
+                ? null
+                : $"{whose}: {destroyed} of {units.Count} units destroyed" + (others > 0 ? $", {others} more {(others == 1 ? "model" : "models")} lost." : ".");
+        }
+
+        string?[] lines = [Of("Mine", Units), Of("Theirs", Opponent?.Units)];
+        return lines.OfType<string>().ToList() is { Count: > 0 } said ? string.Join(" ", said) : null;
+    }
+
     private Game OnBoth(Func<IReadOnlyList<GameUnit>, IReadOnlyList<GameUnit>> change) =>
         this with { Units = change(Units), Opponent = Opponent is null ? null : Opponent with { Units = change(Opponent.Units) } };
 }
