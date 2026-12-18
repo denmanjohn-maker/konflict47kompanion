@@ -10,7 +10,7 @@ public class SavedGameTests : AppWithDatabase
     private static Game Turn(int turn) => Game.New("beasts") with
     {
         Turn = turn,
-        Units = [new GameUnit(Guid.Parse("00000000-0000-0000-0000-000000000001"), "badger", 1, "Regular", Order.Ambush, 2, [RiftDie.Surging], false)],
+        Units = [new GameUnit(Guid.Parse("00000000-0000-0000-0000-000000000001"), "badger", 1, "Regular", Order.Ambush, 2, [RiftDie.Surging], false, null, 5, 2)],
     };
 
     private static Task<HttpResponseMessage> SaveAsync(HttpClient client, Game? game, long basedOn) =>
@@ -74,10 +74,23 @@ public class SavedGameTests : AppWithDatabase
         Assert.Equal(HttpStatusCode.Unauthorized, (await SaveAsync(App.CreateClient(), Turn(1), 0)).StatusCode);
     }
 
+    [Fact]
+    public async Task A_game_saved_before_models_were_counted_still_saves_and_loads()
+    {
+        var client = await OwnerAsync();
+        const string old = """{"game":{"armyListId":"beasts","turn":2,"units":[{"id":"00000000-0000-0000-0000-000000000001","unitId":"badger","number":1,"quality":"Regular","order":null,"pins":1,"riftDice":[],"destroyed":false}]},"basedOn":0}""";
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsync("/api/game", new StringContent(old, null, "application/json"))).StatusCode);
+
+        var unit = (await client.GetFromJsonAsync<SavedGame>("/api/game"))!.Game!.Units[0];
+        Assert.Equal((0, 0, 1), (unit.Models, unit.Lost, unit.Pins));
+    }
+
     [Theory]
     [InlineData("""{"game":{"armyListId":"beasts","turn":1},"basedOn":0}""")]
     [InlineData("""{"game":{"armyListId":"beasts","turn":99,"units":[]},"basedOn":0}""")]
     [InlineData("""{"game":{"armyListId":"beasts","turn":1,"units":[{"unitId":"badger"}]},"basedOn":0}""")]
+    [InlineData("""{"game":{"armyListId":"beasts","turn":1,"units":[{"id":"00000000-0000-0000-0000-000000000001","unitId":"badger","number":1,"quality":"Regular","pins":0,"riftDice":[],"destroyed":false,"models":3,"lost":4}]},"basedOn":0}""")]
     public async Task Refuses_things_that_are_not_games(string json)
     {
         var response = await (await OwnerAsync()).PutAsync("/api/game", new StringContent(json, null, "application/json"));

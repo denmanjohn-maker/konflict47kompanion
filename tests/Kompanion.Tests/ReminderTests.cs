@@ -20,9 +20,10 @@ public class ReminderTests
     private static RiftUnit Rift(string? weapon = null, params string[] enhancements) => new(null, 1, weapon, enhancements, "Gain Fast", "Lose Fast");
 
     private static IReadOnlyList<Reminder> At(
-        Moment moment, Unit? unit = null, int pins = 0, RiftDie[]? dice = null, string army = "axis", string quality = "Veteran", int turn = 1) =>
+        Moment moment, Unit? unit = null, int pins = 0, RiftDie[]? dice = null, string army = "axis", string quality = "Veteran", int turn = 1,
+        int models = 0, int lost = 0) =>
         Engine.Evaluate(new ReminderContext(army, turn, moment, unit,
-            unit is null ? null : new GameUnit(Guid.NewGuid(), unit.Id, 1, quality, null, pins, dice ?? [], false)));
+            unit is null ? null : new GameUnit(Guid.NewGuid(), unit.Id, 1, quality, null, pins, dice ?? [], false, null, models, lost)));
 
     private static IEnumerable<string> Titles(IEnumerable<Reminder> reminders) => reminders.Select(r => r.Title);
 
@@ -111,6 +112,25 @@ public class ReminderTests
         Assert.Contains("Surging", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.Surging])));
         // A die back in the bag is not with the unit.
         Assert.Contains("Exhausted", Titles(At(Moment.Fire, unit, dice: [RiftDie.Exhausted, RiftDie.InBag])));
+    }
+
+    [Fact]
+    public void Says_how_many_casualties_mean_a_morale_check()
+    {
+        string? Check(Unit unit, int models, int lost = 0) => At(Moment.UnderFire, unit, models: models, lost: lost).FirstOrDefault(r => r.Title == "Morale Check")?.Text;
+
+        Assert.StartsWith("If it loses 4 or more of its 8 models", Check(Squad(), 8));
+        Assert.StartsWith("If it loses 3 or more of its 5 models", Check(Squad(), 8, 3));
+        Assert.Contains("10 or less on 2D6, less 1 for each Pin Marker", Check(Squad(), 8));
+        Assert.Contains("Its Pin Markers do not count", Check(Squad(["Stubborn"]), 8));
+        Assert.Contains("Its Pin Markers do not count", Check(Squad(["Fanatics"]), 8));
+        Assert.StartsWith("Its last model", Check(Squad(), 8, 7));
+        Assert.Contains(At(Moment.UnderFire, Squad(), models: 8), r => r is { Title: "Morale Check", Source: "Rulebook, page 72", Important: true });
+
+        // Fearless units never test, vehicles take damage results, and an old game does not know the unit's size.
+        Assert.Null(Check(Squad(["Fearless"]), 8));
+        Assert.Null(Check(Squad(category: "Walkers"), 1));
+        Assert.Null(Check(Squad(), 0));
     }
 
     [Fact]

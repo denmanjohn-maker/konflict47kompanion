@@ -82,6 +82,11 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
                 true);
         }
 
+        if (context.Moment == Moment.UnderFire && MoraleCheck(unit, state) is { } check)
+        {
+            yield return new Reminder("Morale Check", check, Describe(new ReminderSource(SourceDocumentKind.Rulebook, 72), unit), true);
+        }
+
         if (context.Moment is Moment.Advance or Moment.Run && unit.Movement.Count > 0)
         {
             var rates = unit.Movement.Select(m =>
@@ -102,6 +107,27 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
                 yield return new Reminder("Exhausted", rift.ExhaustedPenalty + ".", page, true);
             }
         }
+    }
+
+    /// <summary>How many casualties from one enemy unit's fire make it test, or null when it never does or its size is unknown.</summary>
+    private static string? MoraleCheck(Unit unit, GameUnit state)
+    {
+        if (KindOf(unit) == UnitKind.Vehicle || state.Remaining == 0 || HasRule(unit, state, "Fearless")
+            || unit.Profiles.FirstOrDefault(p => p.Quality == state.Quality) is not { } profile)
+        {
+            return null;
+        }
+
+        if (state.Remaining == 1)
+        {
+            return "Its last model: if that is lost, the unit is destroyed.";
+        }
+
+        var ignoresPins = HasRule(unit, state, "Stubborn") || (HasRule(unit, state, "Fanatics") && state.Remaining >= 2);
+        var target = ignoresPins
+            ? $"{profile.MoraleValue} or less on 2D6. Its Pin Markers do not count"
+            : $"{profile.MoraleValue} or less on 2D6, less 1 for each Pin Marker, counting any from this attack";
+        return $"If it loses {(state.Remaining + 1) / 2} or more of its {state.Remaining} models to one enemy unit's fire, roll {target}. If it fails, the unit is destroyed.";
     }
 
     /// <summary>It has dice on the table and none of them is Active or Surging.</summary>

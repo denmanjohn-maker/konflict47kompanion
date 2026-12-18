@@ -130,12 +130,14 @@ public class ForceTests
             rift: new RiftUnit(null, 1, null, [], null, null)) with { Id = "officer" };
         var units = new[] { Badgers, officer }.ToDictionary(u => u.Id);
         var force = Force.New("Test", "axis").Add("badgers", "Regular").Add("officer", "Veteran").Add("gone", "Regular");
-        force = force.Change(force.Entries[0].Choose(Flamer.Text, 1).Choose("Tough Fighters", 1)).Change(force.Entries[1].Choose("The Officer may take one", 1, "Rift Mastery"));
+        force = force.Change(force.Entries[0].Choose(Flamer.Text, 1).Choose("Tough Fighters", 1).Choose("Additional Badgers", 2)).Change(force.Entries[1].Choose("The Officer may take one", 1, "Rift Mastery"));
 
         var game = force.ToGame(units);
 
         Assert.Equal(["badgers", "officer"], game.Units.Select(u => u.UnitId));
         Assert.Equal(2, game.Units[1].RiftDice.Count);
+        // Six in the entry and two bought.
+        Assert.Equal([8, 1], game.Units.Select(u => u.Models));
         var engine = ReminderEngine.Load();
         IEnumerable<string> At(Moment moment, int unit) => engine.Evaluate(new ReminderContext("axis", 1, moment, units[game.Units[unit].UnitId], game.Units[unit])).Select(r => r.Title);
         Assert.Contains("Flamethrower", At(Moment.Fire, 0));
