@@ -29,7 +29,8 @@ public record Force(Guid Id, string Name, string ArmyListId, int PointsLimit, IR
     /// <summary>Starts a game with these units. Entries for units that the army list no longer has are left out.</summary>
     public Game ToGame(IReadOnlyDictionary<string, Unit> units) =>
         Entries.Where(e => units.ContainsKey(e.UnitId)).Aggregate(Game.New(ArmyListId), (game, entry) =>
-            game.Add(units[entry.UnitId], entry.Quality, entry.Choices.Where(c => c.Count > 0).Select(c => c.Variant ?? c.Option).ToList()));
+            game.Add(units[entry.UnitId], entry.Quality, entry.Choices.Where(c => c.Count > 0).Select(c => c.Variant ?? c.Option).ToList(),
+                EntryCalculator.Calculate(units[entry.UnitId], entry).Models));
 }
 
 public record ForceEntry(Guid Id, string UnitId, string Quality, IReadOnlyList<Choice> Choices)

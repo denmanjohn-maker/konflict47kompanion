@@ -4,7 +4,7 @@
 
 <h2 class="unit-panel-name"><Icon Name="@Unit.Category" /> @Name</h2>
 <p class="text-body-secondary mb-3">
-    @State.Quality, damage value @Profile?.DamageValue, morale @Profile?.MoraleValue.
+    @State.Quality, damage value @Profile?.DamageValue, morale @Profile?.MoraleValue@(CountsModels ? $", {State.Remaining} of {State.Models} models" : "").
     <a href="units/@ArmyListId/@Unit.Id">All its details</a>
     @if (State.Gear is { Count: > 0 } gear)
     {
@@ -19,6 +19,15 @@
         <output>@State.Pins</output>
         <button type="button" class="btn btn-outline-light" aria-label="Add a Pin Marker" @onclick="() => Change(State.WithPins(State.Pins + 1))">+</button>
     </div>
+    @if (CountsModels)
+    {
+        <div class="stepper" role="group" aria-label="Models left">
+            <span>Models</span>
+            <button type="button" class="btn btn-outline-light" aria-label="Lose a model" disabled="@(State.Remaining == 0)" @onclick="() => Change(State.WithLost(State.Lost + 1))">−</button>
+            <output>@State.Remaining</output>
+            <button type="button" class="btn btn-outline-light" aria-label="Bring a model back" disabled="@(State.Lost == 0)" @onclick="() => Change(State.WithLost(State.Lost - 1))">+</button>
+        </div>
+    }
     @if (Unit.Rift is not null)
     {
         @for (var i = 0; i < State.RiftDice.Count; i++)
@@ -117,6 +126,9 @@ else
     public EventCallback<GameUnit> OnChange { get; set; }
 
     private Profile? Profile => Unit.Profiles.FirstOrDefault(p => p.Quality == State.Quality);
+
+    /// <summary>Vehicles take damage results, not casualties.</summary>
+    private bool CountsModels => State.Models > 0 && ReminderEngine.KindOf(Unit) != UnitKind.Vehicle;
 
     protected override void OnParametersSet()
     {

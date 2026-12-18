@@ -49,6 +49,34 @@ public class GameTests
     }
 
     [Fact]
+    public void Losing_the_last_model_destroys_the_unit()
+    {
+        var pack = Badger with { Composition = "1 Leader and 2 Badgers" };
+        var unit = Game.New("beasts").Add(pack, "Regular").Units[0];
+        Assert.Equal((3, 3), (unit.Models, unit.Remaining));
+
+        var hurt = unit.WithLost(2);
+        Assert.Equal((1, false), (hurt.Remaining, hurt.Destroyed));
+        Assert.Equal(3, hurt.WithLost(-1).Remaining);
+
+        var gone = hurt.WithLost(9);
+        Assert.Equal((0, true), (gone.Remaining, gone.Destroyed));
+        Assert.Equal((1, false), (gone.Restore().Remaining, gone.Restore().Destroyed));
+        // Marked destroyed by hand, with models left: they are all still there when it returns.
+        Assert.Equal(3, (unit with { Destroyed = true }).Restore().Remaining);
+    }
+
+    [Fact]
+    public void Units_added_by_hand_can_be_given_a_size_and_old_games_get_one()
+    {
+        var pack = Badger with { Composition = "1 Leader and 2 Badgers" };
+        Assert.Equal(7, Game.New("beasts").Add(pack, "Regular", models: 7).Units[0].Models);
+
+        var old = Game.New("beasts") with { Units = [new GameUnit(Guid.NewGuid(), "badger", 1, "Regular", null, 0, [], false), new GameUnit(Guid.NewGuid(), "gone", 1, "Regular", null, 0, [], false)] };
+        Assert.Equal([3, 0], old.CountModels(new Dictionary<string, Unit> { ["badger"] = pack }).Units.Select(u => u.Models));
+    }
+
+    [Fact]
     public void Pins_never_go_below_zero_and_turns_never_pass_the_last()
     {
         Assert.Equal(0, With(1).Units[0].WithPins(-1).Pins);

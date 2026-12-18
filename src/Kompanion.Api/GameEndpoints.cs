@@ -12,6 +12,7 @@ public static class GameEndpoints
 {
     private const int MaxUnits = 200;
     private const int MaxRiftDice = 20;
+    private const int MaxModels = 100;
 
     public static void MapGame(this IEndpointRouteBuilder routes)
     {
@@ -63,5 +64,6 @@ public static class GameEndpoints
     // JSON can leave out anything, whatever the types say.
     private static bool IsReasonable(Game game) =>
         game is { ArmyListId.Length: > 0 and <= 100, Turn: >= 1 and <= Game.LastTurn, Units.Count: <= MaxUnits }
-        && game.Units.All(u => u is { UnitId.Length: > 0 and <= 200, Quality.Length: > 0 and <= 50, Pins: >= 0, RiftDice.Count: <= MaxRiftDice });
+        && game.Units.All(u => u is { UnitId.Length: > 0 and <= 200, Quality.Length: > 0 and <= 50, Pins: >= 0, RiftDice.Count: <= MaxRiftDice, Models: >= 0 and <= MaxModels, Lost: >= 0 }
+            && u.Lost <= u.Models);
 }

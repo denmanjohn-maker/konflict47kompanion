@@ -128,7 +128,7 @@ else
                             {
                                 <span class="unit-button destroyed">
                                     <span>@NameOf(state)</span>
-                                    <button type="button" class="btn btn-outline-light" aria-label="Return @NameOf(state) to play" @onclick="() => Store.SetAsync(Game.Change(state.Id, u => u with { Destroyed = false }))">Return</button>
+                                    <button type="button" class="btn btn-outline-light" aria-label="Return @NameOf(state) to play" @onclick="() => Store.SetAsync(Game.Change(state.Id, u => u.Restore()))">Return</button>
                                 </span>
                             }
                             else
@@ -252,6 +252,12 @@ else
         {
             await Store.SetAsync(Game with { Units = Game.Units.Where(u => units.ContainsKey(u.UnitId)).ToList() });
         }
+
+        // A game from before models were counted.
+        if (Game!.Units.Any(u => u.Models == 0))
+        {
+            await Store.SetAsync(Game.CountModels(units));
+        }
     }
 
     private async Task StartAsync(string id)
@@ -309,6 +315,11 @@ else
     private static string Facts(GameUnit state)
     {
         var facts = new List<string>();
+        if (state.Lost > 0)
+        {
+            facts.Add($"{state.Remaining} of {state.Models} models");
+        }
+
         if (state.Pins > 0)
         {
             facts.Add(state.Pins == 1 ? "1 pin" : $"{state.Pins} pins");
