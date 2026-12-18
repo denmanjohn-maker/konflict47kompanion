@@ -29,7 +29,7 @@ Everything in these files is public, in the repository and in the web app.
 | Army lists (December 2026) | Army rules, unit rules, Rift enhancements |
 | Rulebook (2nd printing, February 2026) | Unit and vehicle special rules, Medics, Gun Shields, Flak, and which Rift Die counts |
 
-The rulebook is not a free download, so it is not fetched by anything here. To check a reminder against it, put your own copy in `data/raw`, which Git ignores.
+Nothing here fetches the rulebook. To check a reminder against it, put a copy in `data/raw`, which Git ignores.
 
 ## What is missing
 

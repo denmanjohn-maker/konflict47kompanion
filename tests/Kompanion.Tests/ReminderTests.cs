@@ -9,8 +9,10 @@ public class ReminderTests
 {
     private static readonly ReminderEngine Engine = ReminderEngine.Load();
 
-    private static Unit Squad(string[]? rules = null, RiftUnit? rift = null, string category = "Infantry", string type = "Basic Infantry", HeroStatistics? hero = null) => new(
-        "squad", "Squad", 20, category, null, type, null, null, ["Rifle"], [],
+    private static Unit Squad(
+        string[]? rules = null, RiftUnit? rift = null, string category = "Infantry", string type = "Basic Infantry", HeroStatistics? hero = null,
+        string? composition = null) => new(
+        "squad", "Squad", 20, category, null, type, composition, null, ["Rifle"], [],
         [new Movement("Whilst Fast", "8\"", "16\""), new Movement("Otherwise", "6\"", "12\"")],
         [new Profile("Inexperienced", 10, "3+", 8), new Profile("Veteran", 20, "5+", 10)],
         (rules ?? []).Select(r => new SpecialRule(r, false)).ToList(), hero, rift, [], [], null, null);
@@ -159,5 +161,21 @@ public class ReminderTests
         Assert.Contains("Is a Medic close?", Titles(At(Moment.UnderFire, Squad())));
         Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(["Medic"]))));
         Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(category: "Vehicles"))));
+    }
+
+    [Fact]
+    public void A_medic_cannot_help_rift_units_or_powered_armour()
+    {
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(composition: "1 NCO and 2 Soldiers in Grade 2 Powered Armour"))));
+        Assert.DoesNotContain("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(rift: Rift()))));
+        Assert.Contains("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(["Only Human"], rift: Rift()))));
+        Assert.Contains("Is a Medic close?", Titles(At(Moment.UnderFire, Squad(category: "Artillery"))));
+    }
+
+    [Fact]
+    public void Observers_and_powered_armour_have_rulebook_reminders()
+    {
+        Assert.Contains("Call it in", Titles(At(Moment.Fire, Squad(type: "Forward Observer"))));
+        Assert.Contains("Powered Armour", Titles(At(Moment.UnderFire, Squad(composition: "1 Officer in Grade 1 Heavy Powered Armour"))));
     }
 }

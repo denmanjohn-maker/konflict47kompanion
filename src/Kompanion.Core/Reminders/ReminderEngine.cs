@@ -131,6 +131,12 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             _ => UnitKind.Infantry,
         };
 
+    /// <summary>Medics cannot help Rift units or models in Powered Armour (rulebook, page 95).</summary>
+    private static bool Treatable(Unit unit, GameUnit state) =>
+        KindOf(unit) != UnitKind.Vehicle
+        && unit.Composition?.Contains("Powered Armour", StringComparison.OrdinalIgnoreCase) != true
+        && (unit.Rift is null || HasRule(unit, state, "Only Human"));
+
     private static IReadOnlyList<string> Gear(GameUnit state) => state.Gear ?? [];
 
     /// <summary>A rule the unit always has, or bought as an option.</summary>
@@ -178,6 +184,7 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             && (when.Weapon is null || unit.StandardWeapons.Any(w => Has(w, when.Weapon)) || Gear(state).Any(g => Has(g, when.Weapon)))
             && (when.Quality is null || when.Quality == state.Quality)
             && (when.Pinned is null || when.Pinned == state.Pins > 0)
+            && (when.Treatable is null || when.Treatable == Treatable(unit, state))
             && when.Hero switch
             {
                 null => true,
