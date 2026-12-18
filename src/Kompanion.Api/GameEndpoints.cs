@@ -63,7 +63,13 @@ public static class GameEndpoints
 
     // JSON can leave out anything, whatever the types say.
     private static bool IsReasonable(Game game) =>
-        game is { ArmyListId.Length: > 0 and <= 100, Turn: >= 1 and <= Game.LastTurn, Units.Count: <= MaxUnits }
-        && game.Units.All(u => u is { UnitId.Length: > 0 and <= 200, Quality.Length: > 0 and <= 50, Pins: >= 0, RiftDice.Count: <= MaxRiftDice, Models: >= 0 and <= MaxModels, Lost: >= 0 }
+        game is { ArmyListId.Length: > 0 and <= 100, Turn: >= 1 and <= Game.LastTurn }
+        && AreReasonable(game.Units)
+        && game.Opponent is null or { ArmyListId.Length: > 0 and <= 100 }
+        && (game.Opponent is null || AreReasonable(game.Opponent.Units));
+
+    private static bool AreReasonable(IReadOnlyList<GameUnit>? units) =>
+        units is { Count: <= MaxUnits }
+        && units.All(u => u is { UnitId.Length: > 0 and <= 200, Quality.Length: > 0 and <= 50, Pins: >= 0, RiftDice.Count: <= MaxRiftDice, Models: >= 0 and <= MaxModels, Lost: >= 0 }
             && u.Lost <= u.Models);
 }

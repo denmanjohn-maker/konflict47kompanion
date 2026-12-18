@@ -31,10 +31,14 @@ else if (summaries is null)
 {
     <p role="status">Loading…</p>
 }
+else if (Game is { Opponent: { } side } && army is not null && opposing?.Id != side.ArmyListId)
+{
+    <p role="status">Loading…</p>
+}
 else if (Game is null || army is null)
 {
     <h1>Start a game</h1>
-    <p>Choose your army, then add the units you are playing. Kompanion tracks your side and reminds you of the rules that matter for each unit.</p>
+    <p>Choose your army, then add the units you are playing. Kompanion tracks them and reminds you of the rules that matter for each unit. You can add your opponent's side too.</p>
     <ArmyPicker Armies="summaries" OnPick="StartAsync" />
     <p class="mt-4">Or open one of <a href="lists">your army lists</a> and play that.</p>
 }
@@ -46,7 +50,7 @@ else
         <h1>@(choosing ? army.Faction : $"Turn {Game.Turn}")</h1>
         @if (!choosing)
         {
-            <span role="status">@Game.StillToAct still to act</span>
+            <span role="status">@ToAct</span>
         }
         <span class="ms-auto d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-outline-light" disabled="@(!Store.CanUndo)" @onclick="UndoAsync">Undo</button>
@@ -82,6 +86,33 @@ else
             <button type="button" class="btn btn-accent mb-4" @onclick="() => choosing = false">@(Game is { Turn: 1 } ? "Play" : "Back to the game")</button>
         }
         <UnitPicker Army="army" OnAdd="added => Store.SetAsync(Game!.Add(added.Unit, added.Quality))" />
+
+        <h2 class="h5 mt-4">Your opponent</h2>
+        @if (Game.Opponent is null || opposing is null)
+        {
+            <p class="text-body-secondary">Optional. Add their army to track both sides on this device, with reminders for their units too.</p>
+            <ArmyPicker Armies="summaries" OnPick="OpposeAsync" />
+        }
+        else
+        {
+            <p class="d-flex flex-wrap align-items-center gap-3">
+                <span class="with-icon"><ArmyEmblem Army="@opposing.Id" /> @opposing.Faction</span>
+                <button type="button" class="btn btn-outline-light" @onclick="() => Store.SetAsync(Game with { Opponent = null })">Remove your opponent</button>
+            </p>
+            @if (Game.Opponent.Units.Count > 0)
+            {
+                <ul class="row-list mb-3">
+                    @foreach (var state in Game.Opponent.Units)
+                    {
+                        <li @key="state.Id">
+                            <span>@NameOf(state) <small class="text-body-secondary">@state.Quality</small></span>
+                            <button type="button" class="btn btn-outline-light" aria-label="Remove their @NameOf(state)" @onclick="() => Store.SetAsync(Game.Remove(state.Id))">Remove</button>
+                        </li>
+                    }
+                </ul>
+            }
+            <UnitPicker Army="opposing" Label="Add their units" Id="add-opposing" OnAdd="added => Store.SetAsync(Game!.AddOpposing(added.Unit, added.Quality))" />
+        }
         @if (Game.Turn == 1)
         {
             <h2 class="h5 mt-4">Before the first turn</h2>
@@ -93,7 +124,7 @@ else
     {
         <h2 class="h5 mt-4">End of turn @Game.Turn</h2>
         <ReminderList Reminders="Engine.Evaluate(new ReminderContext(Game.ArmyListId, Game.Turn, Moment.TurnEnd))" />
-        @if (Game.Units.Where(u => u.MayKeepOrder).ToList() is { Count: > 0 } keepers)
+        @if (Game.Everyone.Where(u => u.MayKeepOrder).ToList() is { Count: > 0 } keepers)
         {
             <fieldset class="keepers">
                 <legend class="h6">Keep these orders for next turn?</legend>
@@ -101,7 +132,7 @@ else
                 {
                     <label class="form-check">
                         <input type="checkbox" class="form-check-input" checked="@keeping.Contains(state.Id)" @onchange="e => Keep(state.Id, (bool)e.Value!)" />
-                        @NameOf(state), @state.Order
+                        @(IsTheirs(state) ? "Their " : "")@NameOf(state), @state.Order
                     </label>
                 }
             </fieldset>
@@ -120,8 +151,14 @@ else
     {
         <div class="play-area @(Selected is null ? null : "has-selection")">
             <div class="play-units">
+                @foreach (var (heading, listed) in Sides)
+                {
+                @if (heading is not null)
+                {
+                    <h2 class="side-heading">@heading</h2>
+                }
                 <ul>
-                    @foreach (var state in Game.Units.OrderBy(u => u.Destroyed))
+                    @foreach (var state in listed.OrderBy(u => u.Destroyed))
                     {
                         <li @key="state.Id">
                             @if (state.Destroyed)
@@ -134,7 +171,7 @@ else
                             else
                             {
                                 <button type="button" class="unit-button @(selected == state.Id ? "active" : null)" aria-pressed="@(selected == state.Id ? "true" : "false")" @onclick="() => selected = state.Id">
-                                    <Icon Name="@units[state.UnitId].Category" />
+                                    <Icon Name="@UnitOf(state).Category" />
                                     <span class="unit-row-name">@NameOf(state)</span>
                                     <span class="unit-facts">@Facts(state)</span>
                                     <span class="unit-order @(state.Order is null ? "waiting" : null)">
@@ -149,20 +186,21 @@ else
                         </li>
                     }
                 </ul>
+                }
                 <button type="button" class="btn btn-outline-light mt-3" @onclick="() => choosing = true">Change units</button>
             </div>
             <div class="play-detail">
                 @if (Selected is { } current)
                 {
                     <button type="button" class="btn btn-outline-light play-back" @onclick="() => selected = null">All units</button>
-                    <UnitPanel ArmyListId="@Game.ArmyListId" Turn="Game.Turn" Name="@NameOf(current)" Unit="units[current.UnitId]" State="current"
+                    <UnitPanel ArmyListId="@Game.ArmyOf(current.Id)" Turn="Game.Turn" Name="@((IsTheirs(current) ? "Their " : "") + NameOf(current))" Unit="UnitOf(current)" State="current"
                                OnChange="changed => Store.SetAsync(Game!.Change(changed.Id, _ => changed))" />
                 }
                 else
                 {
                     <h2 class="h5">During turn @Game.Turn</h2>
                     <ReminderList Reminders="Engine.Evaluate(new ReminderContext(Game.ArmyListId, Game.Turn, Moment.TurnStart))" />
-                    <p class="text-body-secondary">Choose a unit when you draw one of your Order Dice.</p>
+                    <p class="text-body-secondary">Choose a unit when one of @(Game.Opponent is null ? "your" : "its side's") Order Dice is drawn.</p>
                 }
             </div>
         </div>
@@ -173,7 +211,9 @@ else
 @code {
     private List<ArmyListSummary>? summaries;
     private ArmyList? army;
+    private ArmyList? opposing;
     private Dictionary<string, Unit> units = [];
+    private Dictionary<string, Unit> theirUnits = [];
     private Guid? selected;
     private bool choosing;
     private bool ending;
@@ -182,7 +222,21 @@ else
 
     private Game? Game => Store.Game;
 
-    private GameUnit? Selected => Game?.InPlay.FirstOrDefault(u => u.Id == selected);
+    private GameUnit? Selected => Game?.Everyone.FirstOrDefault(u => u.Id == selected && !u.Destroyed);
+
+    private bool IsTheirs(GameUnit state) => Game?.Opponent?.Units.Any(u => u.Id == state.Id) == true;
+
+    /// <summary>Looked up on the unit's own side, because both sides can play the same army.</summary>
+    private Unit UnitOf(GameUnit state) => (IsTheirs(state) ? theirUnits : units)[state.UnitId];
+
+    private string ToAct => Game!.Opponent is { } side
+        ? $"You {Game.StillToAct}, them {side.StillToAct} still to act"
+        : $"{Game.StillToAct} still to act";
+
+    /// <summary>The unit lists to show. One with no heading until there is an opponent.</summary>
+    private IEnumerable<(string? Heading, IReadOnlyList<GameUnit> Units)> Sides => Game!.Opponent is { } side && opposing is not null
+        ? [($"Yours: {army!.Faction}", Game.Units), ($"Theirs: {opposing.Faction}", side.Units)]
+        : [(null, Game.Units)];
 
     private readonly PeriodicTimer timer = new(TimeSpan.FromSeconds(5));
 
@@ -210,7 +264,7 @@ else
 
     private void OnUpdated() => InvokeAsync(async () =>
     {
-        if (Game is not null && army?.Id != Game.ArmyListId)
+        if (Game is not null && (army?.Id != Game.ArmyListId || opposing?.Id != Game.Opponent?.ArmyListId))
         {
             await LoadArmyAsync(Game.ArmyListId);
         }
@@ -222,7 +276,7 @@ else
     });
 
     private static string Describe(Game? game) =>
-        game is null ? "no game" : $"turn {game.Turn}, {game.InPlay.Count()} units, {game.StillToAct} still to act";
+        game is null ? "no game" : $"turn {game.Turn}, {game.Everyone.Count(u => !u.Destroyed)} units, {game.StillToAct + (game.Opponent?.StillToAct ?? 0)} still to act";
 
     private async Task LoadAsync()
     {
@@ -256,8 +310,42 @@ else
         // A game from before models were counted.
         if (Game!.Units.Any(u => u.Models == 0))
         {
-            await Store.SetAsync(Game.CountModels(units));
+            await Store.SetAsync(Game.CountModels(id, units));
         }
+
+        await LoadOpposingAsync();
+    }
+
+    private async Task LoadOpposingAsync()
+    {
+        if (Game?.Opponent is not { } side)
+        {
+            (opposing, theirUnits) = (null, []);
+            return;
+        }
+
+        if (opposing?.Id != side.ArmyListId)
+        {
+            var loaded = await Armies.GetAsync(side.ArmyListId);
+            (opposing, failed) = (loaded.Value, loaded.Failed);
+            if (opposing is null)
+            {
+                return;
+            }
+
+            theirUnits = opposing.Units.ToDictionary(u => u.Id);
+        }
+
+        if (side.Units.Any(u => !theirUnits.ContainsKey(u.UnitId)))
+        {
+            await Store.SetAsync(Game with { Opponent = side with { Units = side.Units.Where(u => theirUnits.ContainsKey(u.UnitId)).ToList() } });
+        }
+    }
+
+    private async Task OpposeAsync(string id)
+    {
+        await Store.SetAsync(Game!.Against(id));
+        await LoadOpposingAsync();
     }
 
     private async Task StartAsync(string id)
@@ -278,7 +366,7 @@ else
         await Store.UndoAsync();
         ending = false;
         choosing = Game?.Units.Count == 0;
-        if (Game is not null && army?.Id != Game.ArmyListId)
+        if (Game is not null && (army?.Id != Game.ArmyListId || opposing?.Id != Game.Opponent?.ArmyListId))
         {
             await LoadArmyAsync(Game.ArmyListId);
         }
@@ -288,7 +376,7 @@ else
     {
         ending = true;
         // An ambush is usually worth keeping; a unit that is Down usually wants to act.
-        keeping = Game!.Units.Where(u => u is { MayKeepOrder: true, Order: Order.Ambush }).Select(u => u.Id).ToHashSet();
+        keeping = Game!.Everyone.Where(u => u is { MayKeepOrder: true, Order: Order.Ambush }).Select(u => u.Id).ToHashSet();
     }
 
     private void Keep(Guid id, bool keep)
@@ -310,7 +398,7 @@ else
     }
 
     private string NameOf(GameUnit state) =>
-        units[state.UnitId].Name + (Game!.Units.Count(u => u.UnitId == state.UnitId) > 1 ? $" {state.Number}" : "");
+        UnitOf(state).Name + ((IsTheirs(state) ? Game!.Opponent!.Units : Game!.Units).Count(u => u.UnitId == state.UnitId) > 1 ? $" {state.Number}" : "");
 
     private static string Facts(GameUnit state)
     {

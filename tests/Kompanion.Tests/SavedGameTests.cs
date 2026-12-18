@@ -75,6 +75,17 @@ public class SavedGameTests : AppWithDatabase
     }
 
     [Fact]
+    public async Task Both_sides_of_a_game_are_saved()
+    {
+        var client = await OwnerAsync();
+        var game = Turn(2) with { Opponent = new Side("birds", [new GameUnit(Guid.Parse("00000000-0000-0000-0000-000000000002"), "owl", 1, "Veteran", null, 0, [], false, null, 4, 1)]) };
+
+        Assert.Equal(HttpStatusCode.OK, (await SaveAsync(client, game, 0)).StatusCode);
+
+        Assert.Equivalent(game, (await client.GetFromJsonAsync<SavedGame>("/api/game"))!.Game, strict: true);
+    }
+
+    [Fact]
     public async Task A_game_saved_before_models_were_counted_still_saves_and_loads()
     {
         var client = await OwnerAsync();
@@ -84,12 +95,16 @@ public class SavedGameTests : AppWithDatabase
 
         var unit = (await client.GetFromJsonAsync<SavedGame>("/api/game"))!.Game!.Units[0];
         Assert.Equal((0, 0, 1), (unit.Models, unit.Lost, unit.Pins));
+        Assert.Null((await client.GetFromJsonAsync<SavedGame>("/api/game"))!.Game!.Opponent);
     }
 
     [Theory]
     [InlineData("""{"game":{"armyListId":"beasts","turn":1},"basedOn":0}""")]
     [InlineData("""{"game":{"armyListId":"beasts","turn":99,"units":[]},"basedOn":0}""")]
     [InlineData("""{"game":{"armyListId":"beasts","turn":1,"units":[{"unitId":"badger"}]},"basedOn":0}""")]
+    [InlineData("""{"game":{"armyListId":"beasts","turn":1,"units":[],"opponent":{"armyListId":"birds"}},"basedOn":0}""")]
+    [InlineData("""{"game":{"armyListId":"beasts","turn":1,"units":[],"opponent":{"armyListId":"","units":[]}},"basedOn":0}""")]
+    [InlineData("""{"game":{"armyListId":"beasts","turn":1,"units":[],"opponent":{"armyListId":"birds","units":[{"unitId":"owl"}]}},"basedOn":0}""")]
     [InlineData("""{"game":{"armyListId":"beasts","turn":1,"units":[{"id":"00000000-0000-0000-0000-000000000001","unitId":"badger","number":1,"quality":"Regular","pins":0,"riftDice":[],"destroyed":false,"models":3,"lost":4}]},"basedOn":0}""")]
     public async Task Refuses_things_that_are_not_games(string json)
     {

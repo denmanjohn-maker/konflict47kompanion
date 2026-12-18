@@ -1,7 +1,7 @@
 @using Kompanion.Core.Play
 
-<label class="form-label d-block mt-3" for="add-search">Add your units</label>
-<input id="add-search" type="search" class="form-control picker-search" placeholder="Search units" autocomplete="off" @bind="search" @bind:event="oninput" />
+<label class="form-label d-block mt-3" for="@Id">@Label</label>
+<input id="@Id" type="search" class="form-control picker-search" placeholder="Search units" autocomplete="off" @bind="search" @bind:event="oninput" />
 
 <ul class="row-list picker-results">
     @foreach (var unit in Army.Units.Where(u => u.Name.Contains(search, StringComparison.OrdinalIgnoreCase)))
@@ -24,6 +24,13 @@
 
     [Parameter, EditorRequired]
     public required ArmyList Army { get; set; }
+
+    [Parameter]
+    public string Label { get; set; } = "Add your units";
+
+    /// <summary>Of the search box, for when a page has two pickers.</summary>
+    [Parameter]
+    public string Id { get; set; } = "add-search";
 
     [Parameter]
     public bool ShowPoints { get; set; }
