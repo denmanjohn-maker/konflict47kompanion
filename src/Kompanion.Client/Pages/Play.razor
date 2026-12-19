@@ -157,6 +157,10 @@ else
                     <label class="form-check">
                         <input type="checkbox" class="form-check-input" checked="@keeping.Contains(state.Id)" @onchange="e => Keep(state.Id, (bool)e.Value!)" />
                         @(IsTheirs(state) ? "Their " : "")@NameOf(state), @state.Order
+                        @if (state is { Order: Order.Down, Pins: > 0 })
+                        {
+                            <small class="text-secondary">(loses @(state.Pins == 1 ? "its Pin Marker" : $"all {state.Pins} Pin Markers"))</small>
+                        }
                     </label>
                 }
             </fieldset>
