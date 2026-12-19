@@ -49,6 +49,21 @@ public class GameTests
     }
 
     [Fact]
+    public void A_unit_that_stays_down_loses_its_pins_and_no_other_does()
+    {
+        var game = With(4);
+        var ids = game.Units.Select(u => u.Id).ToList();
+        game = ids.Aggregate(game, (g, id) => g.Change(id, u => u.WithPins(2)));
+        game = game.Change(ids[0], u => u.Give(Order.Down)).Change(ids[1], u => u.Give(Order.Down)).Change(ids[2], u => u.Give(Order.Ambush)).Change(ids[3], u => u.Give(Order.Fire));
+
+        // The second unit is Down too, but its die goes back in the bag.
+        var next = game.EndTurn(new HashSet<Guid> { ids[0], ids[2] });
+
+        Assert.Equal([Order.Down, null, Order.Ambush, null], next.Units.Select(u => u.Order));
+        Assert.Equal([0, 2, 2, 2], next.Units.Select(u => u.Pins));
+    }
+
+    [Fact]
     public void Losing_the_last_model_destroys_the_unit()
     {
         var pack = Badger with { Composition = "1 Leader and 2 Badgers" };

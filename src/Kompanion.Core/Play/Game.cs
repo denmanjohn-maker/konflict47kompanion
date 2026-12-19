@@ -74,9 +74,11 @@ public record Game(string ArmyListId, int Turn, IReadOnlyList<GameUnit> Units, S
         };
     }
 
+    /// <summary>Starts the next turn. A unit that stays Down loses all its Pin Markers (rulebook, page 55).</summary>
     /// <param name="keeping">Units on Ambush or Down, on either side, whose order stays for the next turn.</param>
     public Game EndTurn(IReadOnlySet<Guid> keeping) =>
-        OnBoth(units => units.Select(u => u.MayKeepOrder && keeping.Contains(u.Id) ? u : u with { Order = null }).ToList()) with { Turn = Math.Min(Turn + 1, LastTurn) };
+        OnBoth(units => units.Select(u => u.MayKeepOrder && keeping.Contains(u.Id) ? u.KeepOrder() : u with { Order = null }).ToList())
+            with { Turn = Math.Min(Turn + 1, LastTurn) };
 
     /// <summary>What each side lost, in a sentence each, for the game log. Null when nobody lost anything.</summary>
     public string? Losses()
@@ -150,6 +152,9 @@ public record GameUnit(
     public GameUnit Restore() => this with { Destroyed = false, Lost = Models > 0 ? Math.Min(Lost, Models - 1) : Lost };
 
     public bool MayKeepOrder => !Destroyed && Order is Play.Order.Ambush or Play.Order.Down;
+
+    /// <summary>Staying Down is how a pinned unit recovers without an Order Test. Staying on Ambush changes nothing.</summary>
+    public GameUnit KeepOrder() => Order == Play.Order.Down ? WithPins(0) : this;
 
     public GameUnit WithPins(int pins) => this with { Pins = Math.Max(0, pins) };
 
