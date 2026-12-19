@@ -16,6 +16,9 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
 
     public DbSet<Unit> Units => Set<Unit>();
 
+    /// <summary>The rulebook's Weapons Charts.</summary>
+    public DbSet<Weapon> Weapons => Set<Weapon>();
+
     public DbSet<Invite> Invites => Set<Invite>();
 
     public DbSet<PlayerGame> Games => Set<PlayerGame>();
@@ -61,6 +64,8 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
         });
 
         modelBuilder.Entity<Invite>().HasIndex(i => i.CodeHash).IsUnique();
+
+        modelBuilder.Entity<Weapon>().Ignore(w => w.Name);
 
         modelBuilder.Entity<Unit>(unit =>
         {

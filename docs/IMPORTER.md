@@ -20,6 +20,19 @@ Loading replaces that army list and leaves the others alone. Nothing is loaded i
 
 `data/` is not in Git. Every page of the army lists says "Permission to download and/or print for personal use only. © Copyright Warlord Games". For the same reason, the API only serves unit data to signed-in players. Keep it that way.
 
+## Weapons from the rulebook
+
+```bash
+dotnet run --project src/Kompanion.Importer -- rulebook
+```
+
+- It reads the Weapons Charts (pages 75 to 77) from the rulebook in `data/raw`. The rulebook is not downloaded: put a copy there under the name given in `content/sources.json`.
+- The result goes to `data/extracted/weapons.json`. Add `--load` to put it in the database, which replaces the weapons already there.
+- It then lists every weapon line in the extracted army lists that matches no chart weapon. Most are not chart weapons at all, such as a walker's arms. If one is, add its name to the aliases in `WeaponMatcher`: names only, never the numbers.
+- Add `--matches` to see what every line was matched to. Check that after a new edition of an army list.
+
+The same rule applies as for unit data: the numbers are served only to signed-in players and are never committed.
+
 ## What it extracts
 
 For each unit: points, damage value and morale by quality, movement, standard weapons, profiles of weapons described in the list itself, special rule names, hero statistics, Rift dice and effects, options and upgrades with their costs and limits, and the page number.

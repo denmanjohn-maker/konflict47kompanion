@@ -61,4 +61,26 @@ public class CatalogLoaderTests : IAsyncLifetime
         Assert.Equivalent(Badger("b", points: 55), units[1], strict: true);
         Assert.Equal(4, await db.Units.CountAsync());
     }
+
+    [Fact]
+    public async Task Weapons_are_added_changed_and_removed_to_match_the_charts()
+    {
+        static Weapon Row(string id, string shots = "1") => new(id, "Natural Weapons", id, null, "6\"", shots, "–", "", false, 300);
+
+        async Task<CatalogChanges> LoadWeaponsAsync(params Weapon[] weapons)
+        {
+            await using var loading = Open();
+            return await CatalogLoader.LoadWeaponsAsync(loading, weapons);
+        }
+
+        var first = await LoadWeaponsAsync(Row("claw"), Row("tooth"), Row("tail"));
+        Assert.Equal((3, 0, 0), (first.Added, first.Updated, first.Removed.Count));
+
+        var second = await LoadWeaponsAsync(Row("claw"), Row("tooth", shots: "2"), Row("horn"));
+        Assert.Equal((1, 1), (second.Added, second.Updated));
+        Assert.Equal(["tail"], second.Removed);
+
+        await using var db = Open();
+        Assert.Equal([Row("claw"), Row("horn"), Row("tooth", shots: "2")], await db.Weapons.OrderBy(w => w.Id).ToListAsync());
+    }
 }

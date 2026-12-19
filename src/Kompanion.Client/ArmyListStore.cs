@@ -22,6 +22,9 @@ public class ArmyListStore
 
     public Task<Loaded<List<ArmyListSummary>>> GetSummariesAsync() => GetAsync<List<ArmyListSummary>>("api/army-lists");
 
+    /// <summary>The rulebook's Weapons Charts. Empty until someone has imported them.</summary>
+    public Task<Loaded<List<Weapon>>> GetWeaponsAsync() => GetAsync<List<Weapon>>("api/weapons");
+
     public Task<Loaded<ArmyList>> GetAsync(string id) => GetAsync<ArmyList>($"api/army-lists/{Uri.EscapeDataString(id)}");
 
     private async Task<Loaded<T>> GetAsync<T>(string path) where T : class

@@ -218,7 +218,7 @@ else
                 {
                     <button type="button" class="btn btn-outline-light play-back" @onclick="() => selected = null">All units</button>
                     <UnitPanel ArmyListId="@Game.ArmyOf(current.Id)" Turn="Game.Turn" Name="@((IsTheirs(current) ? "Their " : "") + NameOf(current))" Unit="UnitOf(current)" State="current"
-                               Targets="TargetsOf(current)" Sprung="sprung.Contains(current.Id)" OnSpring="id => { sprung.Add(id); }" OnChange="ChangeAsync" />
+                               Targets="TargetsOf(current)" Weapons="weapons" Sprung="sprung.Contains(current.Id)" OnSpring="id => { sprung.Add(id); }" OnChange="ChangeAsync" />
                 }
                 else
                 {
@@ -243,6 +243,9 @@ else
     private ArmyList? opposing;
     private Dictionary<string, Unit> units = [];
     private Dictionary<string, Unit> theirUnits = [];
+
+    /// <summary>The rulebook's Weapons Charts, for the guide. The game goes on without them.</summary>
+    private List<Weapon> weapons = [];
     private Guid? selected;
     private bool choosing;
     private bool ending;
@@ -341,6 +344,7 @@ else
         await Store.LoadAsync();
         var all = await Armies.GetSummariesAsync();
         (summaries, failed) = (all.Value, all.Failed);
+        weapons = (await Armies.GetWeaponsAsync()).Value ?? weapons;
         if (!failed && Game is not null)
         {
             await LoadArmyAsync(Game.ArmyListId);
