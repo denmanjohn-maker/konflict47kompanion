@@ -23,7 +23,7 @@ For Fire and Advance, the Play page goes through shooting one step at a time ins
 
 The guide only explains. Pins, casualties and Rift Dice are still changed by hand.
 
-Weapons that the rulebook describes are shown by name only. Importing their range, Shots and Pen is the next step.
+The guide shows each weapon's range, Shots and Pen from the rulebook's Weapons Charts, once someone has [imported them](IMPORTER.md). `WeaponMatcher` finds the chart weapon in the army list's own words, such as "1x Forward-facing, Hull-mounted MMG". Until then, and for a weapon it cannot find, the guide gives the name alone. On a vehicle, machine guns show half their Shots and the Team and Fixed rules are left off (rulebook, page 114).
 
 ## Writing one
 

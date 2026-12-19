@@ -16,7 +16,7 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217194040_AddGameLog";
+    public override string LastMigrationId => "20261219005619_AddWeapons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -102,6 +102,49 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("ArmyListId", "Id");
 
                 b.ToTable("Units");
+            });
+
+        modelBuilder.Entity("Kompanion.Core.Catalog.Weapon", b =>
+            {
+                b.Property<string>("Id")
+                    .HasColumnType("text");
+
+                b.Property<string>("Chart")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<bool>("HalvedOnVehicles")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Mode")
+                    .HasColumnType("text");
+
+                b.Property<int>("Page")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Pen")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Range")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Shots")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("SpecialRules")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.ToTable("Weapons");
             });
 
         modelBuilder.Entity("Kompanion.Data.Accounts.CampaignRow", b =>

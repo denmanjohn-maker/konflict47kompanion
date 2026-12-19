@@ -63,4 +63,34 @@ public static class CatalogLoader
         await db.SaveChangesAsync(cancellationToken);
         return changes;
     }
+
+    /// <summary>Makes the database match the rulebook's Weapons Charts.</summary>
+    public static async Task<CatalogChanges> LoadWeaponsAsync(
+        KompanionDbContext db, IReadOnlyList<Weapon> weapons, CancellationToken cancellationToken = default)
+    {
+        var existing = await db.Weapons.ToDictionaryAsync(w => w.Id, cancellationToken);
+        foreach (var weapon in weapons)
+        {
+            if (existing.Remove(weapon.Id, out var current))
+            {
+                db.Entry(current).CurrentValues.SetValues(weapon);
+            }
+            else
+            {
+                db.Weapons.Add(weapon);
+            }
+        }
+
+        db.Weapons.RemoveRange(existing.Values);
+
+        db.ChangeTracker.DetectChanges();
+        var entries = db.ChangeTracker.Entries<Weapon>().ToList();
+        var changes = new CatalogChanges(
+            entries.Count(e => e.State == EntityState.Added),
+            entries.Count(e => e.State == EntityState.Modified),
+            existing.Keys.Order().ToList());
+
+        await db.SaveChangesAsync(cancellationToken);
+        return changes;
+    }
 }
