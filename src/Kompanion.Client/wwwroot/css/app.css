@@ -832,6 +832,59 @@ input[type="date"] {
     animation: rift 7s ease-in-out infinite;
 }
 
+/* Infantry in the scene are drawn once and coloured by army: a, b and c are dark, mid and light.
+   These rules name no ancestor, because a rule that does is not applied inside an SVG "use". */
+.k-a { fill: var(--a); }
+.k-b { fill: var(--b); }
+.k-c { fill: var(--c); }
+.k-m { fill: var(--m); }
+.k-s { fill: var(--s); }
+.k-sa { stroke: var(--a); }
+.k-sb { stroke: var(--b); }
+
+.scene .us { --a: #26331f; --b: #3c4f2f; --c: #5d7448; --m: #171b1a; --s: #8a6d55; }
+.scene .uk { --a: #3d3222; --b: #5c4a2e; --c: #806a42; --m: #1b1c1a; --s: #8a6d55; }
+.scene .jp { --a: #3a4020; --b: #56602f; --c: #8a7a35; --m: #1b1c1a; --s: #8a6d55; }
+.scene .su { --a: #1f3327; --b: #2f4a38; --c: #4a6a52; --m: #171a19; --s: #8a6d55; }
+.scene .st { --a: #2a2e33; --b: #42474d; --c: #646a70; --m: #17191b; --s: #8a6d55; }
+.scene .tk { --a: #2c3838; --b: #3b4a49; --c: #5a6a68; --m: #1b1e1e; --s: #8fa394; }
+.scene .sh { --a: #3a4020; --b: #56602f; --c: #8a7a35; --m: #1b1c1a; --s: #93a08a; }
+.scene .wf { --a: #2f3237; --b: #2c3d33; --c: #d8d8cc; --m: #17191b; --s: #5c6066; }
+
+/* Three battles share the sky. Each shows for five seconds, fading into the next. */
+.battle {
+    opacity: 0;
+    animation: battle 15s linear infinite;
+}
+
+.battle-1 {
+    animation-delay: -1s;
+}
+
+.battle-2 {
+    animation-delay: 4s;
+}
+
+.battle-3 {
+    animation-delay: 9s;
+}
+
+@keyframes battle {
+    0% {
+        opacity: 0;
+    }
+
+    6.67%,
+    33.33% {
+        opacity: 1;
+    }
+
+    40%,
+    100% {
+        opacity: 0;
+    }
+}
+
 @keyframes rift {
     50% {
         opacity: 0.72;
@@ -994,8 +1047,14 @@ input[type="date"] {
 
 @media (prefers-reduced-motion: reduce) {
     .rift,
-    .rolled {
+    .rolled,
+    .battle {
         animation: none;
+    }
+
+    /* With no motion, the first battle stays. */
+    .battle-1 {
+        opacity: 1;
     }
 }
 
