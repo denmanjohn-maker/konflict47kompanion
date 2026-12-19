@@ -771,8 +771,8 @@ input[type="date"] {
 .banner .scene {
     position: static;
     display: block;
-    /* Tall enough at any width to show the walkers whole. */
-    height: clamp(9rem, 22vw, 26rem);
+    /* The scene is cropped from the top, so the height follows the width to show the walkers whole on any screen. */
+    height: max(9rem, 22.5vw);
 }
 
 /* The scene runs edge to edge, out of the page's container. */

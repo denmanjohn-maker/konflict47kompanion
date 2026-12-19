@@ -7,7 +7,12 @@
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#1a2327" /><stop offset=".62" stop-color="#34453f" /><stop offset="1" stop-color="#6b6a48" />
         </linearGradient>
-        <radialGradient id="glow"><stop offset="0" stop-color="#8ce3d7" stop-opacity=".75" /><stop offset=".4" stop-color="#5fd0c0" stop-opacity=".25" /><stop offset="1" stop-color="#5fd0c0" stop-opacity="0" /></radialGradient>
+        @* The Rift: crimson at its heart, with every other colour leaking out around it. *@
+        <radialGradient id="glow"><stop offset="0" stop-color="#fff0f4" stop-opacity=".9" /><stop offset=".16" stop-color="#ff4d73" stop-opacity=".7" /><stop offset=".42" stop-color="#c0123c" stop-opacity=".42" /><stop offset=".72" stop-color="#6b1fb5" stop-opacity=".22" /><stop offset="1" stop-color="#6b1fb5" stop-opacity="0" /></radialGradient>
+        <radialGradient id="ember"><stop offset="0" stop-color="#ffb347" stop-opacity=".6" /><stop offset=".5" stop-color="#ff5a1f" stop-opacity=".22" /><stop offset="1" stop-color="#ff5a1f" stop-opacity="0" /></radialGradient>
+        <radialGradient id="chill"><stop offset="0" stop-color="#5fe0d0" stop-opacity=".5" /><stop offset=".5" stop-color="#3a7bff" stop-opacity=".2" /><stop offset="1" stop-color="#3a7bff" stop-opacity="0" /></radialGradient>
+        <radialGradient id="fever"><stop offset="0" stop-color="#ff4fd8" stop-opacity=".5" /><stop offset="1" stop-color="#ff4fd8" stop-opacity="0" /></radialGradient>
+        <linearGradient id="tear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" /><stop offset=".35" stop-color="#ffd3df" /><stop offset=".7" stop-color="#ff3d6e" /><stop offset="1" stop-color="#a00c2c" /></linearGradient>
         <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e6d9a8" stop-opacity=".32" /><stop offset="1" stop-color="#e6d9a8" stop-opacity="0" /></linearGradient>
         <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d9a8" stop-opacity="0" /><stop offset="1" stop-color="#e6d9a8" stop-opacity=".38" /></linearGradient>
         <linearGradient id="shade"><stop offset="0" stop-color="#0e1415" stop-opacity=".55" /><stop offset="1" stop-color="#0e1415" stop-opacity="0" /></linearGradient>
@@ -57,9 +62,34 @@
     <path d="M560 570 430 0h120zM905 570 1010 0h110zM1180 570 1120 0h110z" fill="url(#beam)" />
 
     <g class="rift">
-        <ellipse cx="1330" cy="190" rx="330" ry="300" fill="url(#glow)" />
-        <path d="M1345-10l-24 84 30 34-42 78 26 30-34 92 22 22-20 74 46-92-20-26 38-84-26-34 40-76-28-38z" fill="#d8fff8" />
-        <path d="M1335 108l-62 26 20 12-54 30M1331 216l70 22-18 16 58 34M1309 300l-50 30" fill="none" stroke="#8ce3d7" stroke-width="4" />
+        <ellipse cx="1330" cy="230" rx="520" ry="450" fill="url(#glow)" />
+        <ellipse cx="1130" cy="330" rx="260" ry="200" fill="url(#ember)" />
+        <ellipse cx="1520" cy="110" rx="240" ry="200" fill="url(#chill)" />
+        <ellipse cx="1500" cy="380" rx="220" ry="180" fill="url(#fever)" />
+        <g fill="none" stroke-width="5" stroke-linecap="round">
+            <path d="M1090 190a270 120 -18 0 1 500-60" stroke="#b46bff" opacity=".55" />
+            <path d="M1600 300a290 130 12 0 1-520 70" stroke="#ff8a3c" opacity=".5" />
+            <path d="M1160 80a200 80 24 0 0 400 150" stroke="#ffe45c" opacity=".4" />
+            <path d="M1560 20a240 100 -30 0 1-330 330" stroke="#5fe0d0" opacity=".45" />
+        </g>
+        <g transform="translate(1345 -10) scale(1.450) translate(-1345 10)">
+            <path d="M1345-10l-24 84 30 34-42 78 26 30-34 92 22 22-20 74 46-92-20-26 38-84-26-34 40-76-28-38z" fill="none" stroke="#e0163f" stroke-width="16" stroke-linejoin="round" opacity=".6" />
+            <path d="M1345-10l-24 84 30 34-42 78 26 30-34 92 22 22-20 74 46-92-20-26 38-84-26-34 40-76-28-38z" fill="url(#tear)" />
+        </g>
+        <g fill="none" stroke-width="5" stroke-linejoin="bevel">
+            <path d="M1330 150l-84 34 28 18-86 36 30 20-70 34" stroke="#e0163f" />
+            <path d="M1326 300l96 30-24 24 84 46-22 20 70 40" stroke="#ff4fd8" />
+            <path d="M1296 420l-70 40 22 18-76 44" stroke="#ff8a3c" />
+            <path d="M1372 70l70-34-10 30 82-20" stroke="#ffe45c" />
+            <path d="M1376 212l64-22 4 30 74-14-16 34 60 6" stroke="#b46bff" />
+            <path d="M1322 60l-60-44 6 36-78-30" stroke="#5fe0d0" />
+            <path d="M1350 470l48 36-10 22 50 30" stroke="#e0163f" />
+        </g>
+        <g>
+            <circle cx="1168" cy="118" r="5" fill="#ffe45c" /><circle cx="1228" cy="286" r="4" fill="#ff4fd8" /><circle cx="1478" cy="170" r="5" fill="#ff8a3c" />
+            <circle cx="1544" cy="288" r="4" fill="#5fe0d0" /><circle cx="1108" cy="252" r="4" fill="#e0163f" /><circle cx="1452" cy="56" r="4" fill="#b46bff" />
+            <circle cx="1574" cy="196" r="3" fill="#ffe45c" /><circle cx="1262" cy="92" r="3" fill="#ff8a3c" /><circle cx="1416" cy="356" r="4" fill="#ffe45c" />
+        </g>
     </g>
 
     <g fill="#0e1415">
