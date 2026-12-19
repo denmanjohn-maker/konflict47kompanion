@@ -58,6 +58,8 @@ public class ReminderTests
     [InlineData(Order.Run, 5, 3, "Inexperienced")]
     [InlineData(Order.Run, 0, 12, "Veteran")]
     [InlineData(Order.Run, null, 0, "Veteran")]
+    // Going Down needs no test (rulebook, page 54).
+    [InlineData(Order.Down, null, 3, "Veteran")]
     public void Order_test_target(Order? order, int? expected, int pins, string quality) =>
         Assert.Equal(expected, ReminderEngine.OrderTest(Squad(), new GameUnit(Guid.Empty, "squad", 1, quality, null, pins, [], false), order));
 

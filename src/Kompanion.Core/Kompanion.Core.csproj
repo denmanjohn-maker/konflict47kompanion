@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Reminders\Content\*.json" />
+    <EmbeddedResource Include="Guide\Content\*.json" />
   </ItemGroup>
 
 </Project>

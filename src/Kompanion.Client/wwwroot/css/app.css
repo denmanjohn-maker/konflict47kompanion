@@ -1137,16 +1137,160 @@ input[type="date"] {
 
 .orders {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
 }
 
+/* Each order says what it would do for this unit, so the choice can be made before pressing. */
 .orders .btn {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.25rem;
+    min-height: 3.25rem;
+    padding: 0.625rem 0.875rem;
+    text-align: left;
+}
+
+.orders .order-name {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 0.5rem;
-    min-height: 3.25rem;
     font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.orders small {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    opacity: 0.85;
+}
+
+.guide-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.guide-mode {
+    display: flex;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+}
+
+.guide-mode .nav-link {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    color: var(--bs-body-color);
+}
+
+.guide-mode .nav-link.active {
+    background: var(--k47-surface);
+    color: var(--k47-accent);
+}
+
+.guide-target {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
+}
+
+.guide-target select {
+    min-width: 14rem;
+}
+
+.guide-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.guide-steps > li {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.guide-steps > li.open {
+    padding-bottom: 1.25rem;
+}
+
+.guide-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-secondary-color);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.guide-steps > .open .guide-title {
+    color: var(--bs-body-color);
+    font-size: 1.25rem;
+}
+
+.guide-number {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.9375rem;
+}
+
+.guide-steps > .open .guide-number {
+    border-color: var(--k47-accent);
+    background: var(--k47-accent);
+    color: var(--bs-body-bg);
+}
+
+.guide-short {
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+}
+
+.guide-points {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    font-size: 1.0625rem;
+}
+
+.guide-points li {
+    padding: 0.375rem 0;
+}
+
+.guide-points strong::after {
+    content: ":";
+}
+
+.guide-why {
+    margin: 0.75rem 0 1rem;
+}
+
+.guide-why summary {
+    min-height: 2.75rem;
+    align-content: center;
+    color: var(--k47-accent);
+    cursor: pointer;
+}
+
+.guide-why p {
+    margin-bottom: 0.25rem;
+}
+
+.guide-why small {
+    color: var(--bs-secondary-color);
 }
 
 .moments {

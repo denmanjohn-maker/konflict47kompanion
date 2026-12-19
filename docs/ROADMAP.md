@@ -10,3 +10,8 @@ Step 1, the scaffold and first deploy, is described in [PLAN.md](PLAN.md). These
 5. **Army list builder** — done for units, options, limits and points, saved to the account, printable, and playable. Still to do: which units each platoon needs or allows. That is in the rulebook (pages 164 to 171), with one special platoon in each army list except the Soviet Bloc's.
 6. **In-game tracker** — done: both sides' orders, pins, casualties, Rift Dice and turns, saved in the browser and to the player's account. Finishing a game fills in the log with both armies, the turn and what each side lost. Still to do: vehicle damage results, and a second device for the opponent.
 7. **Rules quick reference and campaign/game log** — done. The log is private to each player. Sharing a campaign between players is not built.
+8. **Order guide** — started. Fire, Advance and a sprung Ambush are explained step by step for the unit in hand, and every order says what it would do before it is given. See [REMINDERS.md](REMINDERS.md). Still to do, in this order:
+   - the rulebook's weapon numbers, imported like unit data and never kept in this repository
+   - Run and assault, then Close Quarters
+   - Ambush, Rally, Down, and the start and end of a turn as steps
+   - shooting at vehicles, with their damage results
