@@ -201,7 +201,8 @@ public class GuideTests
 
         Assert.Equal("Rifle; 1x Ray Gun.", Point(steps, "target", "Its weapons"));
         Assert.Equal("Range 18\", Shots 2, Pen +1, Assault.", Point(steps, "target", "Ray Gun"));
-        Assert.Equal("18\"", Point(steps, "range", "Ray Gun"));
+        Assert.Equal("18\".", Point(steps, "range", "Ray Gun"));
+        Assert.Equal("Pen +1.", Point(steps, "damage", "Ray Gun"));
     }
 
     [Fact]

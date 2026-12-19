@@ -100,7 +100,7 @@ else
 
 @if (State.Order is { } guided && GuideBook.Covers(guided) && moment == MomentOf(guided))
 {
-    <OrderGuide ArmyListId="@ArmyListId" Turn="Turn" Unit="Unit" State="State" Order="guided" Sprung="Sprung" Targets="Targets" />
+    <OrderGuide ArmyListId="@ArmyListId" Turn="Turn" Unit="Unit" State="State" Order="guided" Sprung="Sprung" Targets="Targets" Weapons="Weapons" />
 }
 else
 {
@@ -140,6 +140,10 @@ else
     /// <summary>The units it could shoot at: the other side's, when both sides are tracked.</summary>
     [Parameter]
     public IReadOnlyList<TargetOption> Targets { get; set; } = [];
+
+    /// <summary>The rulebook's Weapons Charts. Empty when they have not been imported.</summary>
+    [Parameter]
+    public IReadOnlyList<Weapon> Weapons { get; set; } = [];
 
     /// <summary>Its Fire order came from springing an ambush.</summary>
     [Parameter]

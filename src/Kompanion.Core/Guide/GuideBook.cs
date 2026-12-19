@@ -26,7 +26,10 @@ public record GuideStep(
 public record GuideTarget(string ArmyListId, Unit Unit, GameUnit State);
 
 /// <param name="Sprung">The order is the fire of a unit that was on Ambush.</param>
-public record GuideContext(string ArmyListId, int Turn, Order Order, Unit Unit, GameUnit State, GuideTarget? Target = null, bool Sprung = false);
+/// <param name="Weapons">The rulebook's Weapons Charts, when they have been imported.</param>
+public record GuideContext(
+    string ArmyListId, int Turn, Order Order, Unit Unit, GameUnit State, GuideTarget? Target = null, bool Sprung = false,
+    IReadOnlyList<Weapon>? Weapons = null);
 
 /// <summary>Walks a player through an order, step by step. So far it knows shooting: Fire and Advance.</summary>
 public class GuideBook(ReminderEngine engine, IReadOnlyList<GuideText> texts)
@@ -105,7 +108,7 @@ public class GuideBook(ReminderEngine engine, IReadOnlyList<GuideText> texts)
         own = own.Where(r => r.Step != Itself).ToList();
         // A target cannot react to ambush fire, so its reactions are not offered.
         theirs = theirs.Where(r => !(context.Sprung && r.Step == "react")).ToList();
-        var points = Points(context, own);
+        var points = Points(context, own, atVehicle ? "vehicle" : "damage");
         return ids
             .Select(id =>
             {
@@ -164,22 +167,59 @@ public class GuideBook(ReminderEngine engine, IReadOnlyList<GuideText> texts)
     /// <summary>A 1 always misses, and more than 6 takes two rolls (rulebook, page 67).</summary>
     private static string Needs(int target) => target > 6 ? "a 6, then another 6" : $"{Math.Max(2, target)}+";
 
-    private static List<(string Step, GuidePoint Point)> Points(GuideContext context, IReadOnlyList<StepReminder> own)
+    /// <param name="damageStep">The step in which a weapon's Pen matters, which depends on the target.</param>
+    private static List<(string Step, GuidePoint Point)> Points(GuideContext context, IReadOnlyList<StepReminder> own, string damageStep)
     {
         var (unit, state) = (context.Unit, context.State);
         var points = new List<(string, GuidePoint)>();
         void Add(string step, string label, string text) => points.Add((step, new GuidePoint(label, text)));
 
         // Target: what it fires with, and who decides.
-        if (unit.StandardWeapons.Count > 0)
+        var onVehicle = ReminderEngine.KindOf(unit) == UnitKind.Vehicle;
+        var numbers = new List<(string Name, string Range, string Pen)>();
+        if (context.Weapons is not { Count: > 0 } chart)
         {
-            Add("target", "Its weapons", string.Join("; ", unit.StandardWeapons) + ".");
+            // Without the Weapons Charts, only weapons the army list itself describes have numbers.
+            if (unit.StandardWeapons.Count > 0)
+            {
+                Add("target", "Its weapons", string.Join("; ", unit.StandardWeapons) + ".");
+            }
+        }
+        else
+        {
+            foreach (var line in unit.StandardWeapons)
+            {
+                // The army list's own description of a weapon comes before the chart's.
+                var found = unit.WeaponProfiles.Any(p => line.Contains(p.Weapon, StringComparison.OrdinalIgnoreCase)) ? [] : WeaponMatcher.Find(line, chart);
+                // Some arm-mounted guns say they are not halved.
+                var halve = onVehicle && !line.Contains("do not halve", StringComparison.OrdinalIgnoreCase);
+                numbers.AddRange(found.Select(w => (w.Name, w.Range, w.Pen)));
+                if (found.Count > 0)
+                {
+                    Add("target", line, Describe(found, line, onVehicle, halve));
+                }
+                else if (!unit.WeaponProfiles.Any(p => line.Contains(p.Weapon, StringComparison.OrdinalIgnoreCase)))
+                {
+                    Add("target", line, "Not in the Weapons Charts: see its page.");
+                }
+            }
+
+            // What it was bought with, when it came from an army list. Most options are not weapons, and those are passed over.
+            foreach (var option in state.Gear ?? [])
+            {
+                if (WeaponMatcher.Gained(option) is { } gained && WeaponMatcher.Find(gained, chart) is { Count: > 0 } found)
+                {
+                    numbers.AddRange(found.Select(w => (w.Name, w.Range, w.Pen)));
+                    // An option does not say whether an arm-mounted gun is spared the halving, so both figures are given.
+                    Add("target", "Bought: " + option, Describe(found, gained, onVehicle, halve: null));
+                }
+            }
         }
 
-        // Only weapons the army list itself describes have numbers here.
         foreach (var profile in unit.WeaponProfiles)
         {
             Add("target", profile.Weapon, Describe(profile));
+            numbers.Add((profile.Weapon, profile.Range, profile.Pen));
         }
 
         if (ReminderEngine.KindOf(unit) == UnitKind.Vehicle && unit.StandardWeapons.Count > 1 && !ReminderEngine.HasRule(unit, state, "Single-crew Walker"))
@@ -197,9 +237,13 @@ public class GuideBook(ReminderEngine engine, IReadOnlyList<GuideText> texts)
             Add("target", "Ambush fire", "The target cannot go Down, escape or react in any other way.");
         }
 
-        foreach (var profile in unit.WeaponProfiles)
+        foreach (var (name, range, pen) in numbers.Distinct())
         {
-            Add("range", profile.Weapon, profile.Range);
+            Add("range", name, range + ".");
+            if (pen.Any(char.IsLetterOrDigit))
+            {
+                Add(damageStep, name, $"Pen {pen}.");
+            }
         }
 
         // Hit.
@@ -265,6 +309,36 @@ public class GuideBook(ReminderEngine engine, IReadOnlyList<GuideText> texts)
         }
 
         return points;
+    }
+
+    /// <param name="line">The army list's words for the weapons.</param>
+    /// <param name="halve">Null when the words do not settle whether a machine gun on this vehicle is halved.</param>
+    private static string Describe(IReadOnlyList<Weapon> found, string line, bool onVehicle, bool? halve)
+    {
+        var named = found.Count > 1 || found.Any(w => w.Mode is not null);
+        return string.Join(" ", found.Select(w => (named ? w.Name + ": " : "") + Describe(w, onVehicle, halve, WeaponMatcher.Several(line))))
+            + $" Rulebook, page {found[0].Page}.";
+    }
+
+    /// <summary>On a vehicle, machine guns fire half their Shots, rounded up, and the Team and Fixed rules do not apply (rulebook, page 114).</summary>
+    /// <param name="each">There are several on one mount, which add their Shots together (rulebook, page 77): the figure is for one.</param>
+    private static string Describe(Weapon weapon, bool onVehicle, bool? halve, bool each)
+    {
+        var shots = weapon.Shots;
+        if (onVehicle && weapon.HalvedOnVehicles && int.TryParse(weapon.Shots, out var printed))
+        {
+            shots = halve switch
+            {
+                true => $"{(printed + 1) / 2} (halved on a vehicle)",
+                false => shots,
+                null => $"{printed}, or {(printed + 1) / 2} if this mount is halved",
+            };
+        }
+
+        var rules = onVehicle
+            ? string.Join(", ", weapon.SpecialRules.Split(", ").Where(rule => rule is not ("Team" or "Fixed")))
+            : weapon.SpecialRules;
+        return $"Range {weapon.Range}, Shots {shots}{(each ? " each" : "")}, Pen {weapon.Pen}" + (rules.Length == 0 ? "." : $", {rules}.");
     }
 
     private static string Describe(WeaponProfile profile) =>

@@ -7,15 +7,19 @@ namespace Kompanion.Api;
 
 public static class CatalogEndpoints
 {
-    /// <summary>Army list data is Warlord Games' copyright and must only be served to signed-in players.</summary>
+    /// <summary>Army list and rulebook data is Warlord Games' copyright and must only be served to signed-in players.</summary>
     public static void MapCatalog(this IEndpointRouteBuilder routes)
     {
-        var lists = routes.MapGroup("/army-lists").RequireAuthorization();
-        lists.AddEndpointFilter((context, next) =>
+        var catalog = routes.MapGroup("").RequireAuthorization();
+        catalog.AddEndpointFilter((context, next) =>
         {
             context.HttpContext.Response.Headers.CacheControl = "private, no-store";
             return next(context);
         });
+
+        catalog.MapGet("/weapons", (KompanionDbContext db) => db.Weapons.AsNoTracking().OrderBy(w => w.Page).ThenBy(w => w.Id).ToListAsync());
+
+        var lists = catalog.MapGroup("/army-lists");
 
         lists.MapGet("/", (KompanionDbContext db) =>
             db.ArmyLists.OrderBy(l => l.Faction).Select(l => new ArmyListSummary(l.Id, l.Faction, l.Edition)).ToListAsync());

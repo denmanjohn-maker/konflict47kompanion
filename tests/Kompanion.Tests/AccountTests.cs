@@ -99,12 +99,21 @@ public class AccountTests : AppWithDatabase
         await InDatabaseAsync(db => CatalogLoader.LoadAsync(
             db, new ArmyList("beasts", "Test Beasts", new SourceDocument("https://example.com", "First", "abc"), [badger]), DateTimeOffset.UtcNow));
 
-        foreach (var path in new[] { "/api/army-lists", "/api/army-lists/beasts" })
+        var claw = new Weapon("claw", "Natural Weapons", "Claw", null, "1\"", "2", "+1", "Assault", false, 300);
+        await InDatabaseAsync(db => CatalogLoader.LoadWeaponsAsync(db, [claw]));
+
+        foreach (var path in new[] { "/api/army-lists", "/api/army-lists/beasts", "/api/weapons" })
         {
             var refused = await App.CreateClient().GetAsync(path);
             Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
-            Assert.DoesNotContain("Badger", await refused.Content.ReadAsStringAsync());
+            var body = await refused.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("Badger", body);
+            Assert.DoesNotContain("Claw", body);
         }
+
+        var weapons = await owner.GetAsync("/api/weapons");
+        Assert.True(weapons.Headers.CacheControl!.NoStore);
+        Assert.Equal([claw], await weapons.Content.ReadFromJsonAsync<List<Weapon>>());
 
         Assert.Equal([new ArmyListSummary("beasts", "Test Beasts", "First")], await owner.GetFromJsonAsync<List<ArmyListSummary>>("/api/army-lists"));
         var response = await owner.GetAsync("/api/army-lists/beasts");
