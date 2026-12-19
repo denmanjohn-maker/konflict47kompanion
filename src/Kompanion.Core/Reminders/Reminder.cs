@@ -21,8 +21,15 @@ public enum Moment
 public record Reminder(string Title, string Text, string Source, bool Important);
 
 /// <summary>A reminder as written in the content files. All text is in our own words.</summary>
+/// <param name="Step">The step of the order guide it belongs to, such as "hit". Null when it is not tied to one.</param>
+/// <param name="Hit">What it adds to the roll to hit, when it is that simple.</param>
 public record ReminderRule(
-    string Id, IReadOnlyList<Moment> At, string Title, string Text, ReminderSource Source, bool Important = false, ReminderCondition? When = null);
+    string Id, IReadOnlyList<Moment> At, string Title, string Text, ReminderSource Source, bool Important = false, ReminderCondition? When = null,
+    string? Step = null, int? Hit = null);
+
+/// <summary>A reminder with its place in the order guide.</summary>
+/// <param name="Decided">False when <paramref name="Hit"/> depends on something only the table shows, such as range.</param>
+public record StepReminder(Reminder Reminder, string? Step, int? Hit = null, bool Decided = false);
 
 /// <param name="Page">Null for the page of the unit the reminder is about.</param>
 public record ReminderSource(SourceDocumentKind Doc, int? Page = null);

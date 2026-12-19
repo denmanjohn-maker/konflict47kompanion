@@ -11,6 +11,20 @@ A reminder says when it applies:
 
 `ReminderEngine` also works out a few from the unit's own numbers: the Order Test target, how far it moves, and its Surging and Exhausted effects.
 
+## The order guide
+
+For Fire and Advance, the Play page goes through shooting one step at a time instead of showing one list. `GuideBook`, in `src/Kompanion.Core/Guide`, builds the steps. Their text is in `Guide/Content/shooting.json`, held to the same rules as reminders.
+
+- Before an order is given, each order button says what it would do for that unit now, including its Order Test number.
+- Each step shows what the unit's own numbers say (the number it needs to hit, its weapons), then the reminders that belong to it.
+- If the opponent's side is tracked, the player can say which unit is the target. Its rules and numbers then show in the steps where they matter. This changes nothing in the game.
+- A reminder says where it belongs with `step`, such as `hit` or `cover`. One with no `step` is shown in a last step, so nothing is left out.
+- `hit` is a modifier to the roll to hit. It is counted only when the reminder has a `when`, because then the unit's state decides it. Without a `when` (point-blank range), the guide shows the number beside the main one.
+
+The guide only explains. Pins, casualties and Rift Dice are still changed by hand.
+
+Weapons that the rulebook describes are shown by name only. Importing their range, Shots and Pen is the next step.
+
 ## Writing one
 
 - Use our own words, not Warlord's. State the effect, and leave the details to the official document.
