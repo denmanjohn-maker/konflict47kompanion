@@ -55,7 +55,7 @@ if (hasDatabase)
 api.Map("/{**path}", () => Results.NotFound()).ExcludeFromDescription();
 
 app.MapStaticAssets();
-app.MapFallbackToFile("index.html");
+app.MapClientPage();
 
 app.Run();
 

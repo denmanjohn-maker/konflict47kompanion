@@ -64,4 +64,20 @@ public class AppTests(WebApplicationFactory<Program> factory) : IClassFixture<We
             Assert.True((await client.GetAsync("/" + asset)).IsSuccessStatusCode, $"{asset} is missing");
         }
     }
+
+    [Fact]
+    public async Task The_page_is_rechecked_on_every_visit_and_names_files_by_their_fingerprint()
+    {
+        var response = await CreateClient().GetAsync("/lists");
+        var html = await response.Content.ReadAsStringAsync();
+
+        // Otherwise a browser, or Cloudflare, goes on showing the last release after a new one is out.
+        Assert.True(response.Headers.CacheControl?.NoCache);
+        Assert.Matches("href=\"css/app\\.[a-z0-9]+\\.css\"", html);
+        Assert.Matches("src=\"_framework/blazor\\.webassembly\\.[a-z0-9]+\\.js\"", html);
+
+        // Blazor's start-up script asks for the runtime by its plain name, and the import map sends it to the current file.
+        Assert.Matches("\"\\./_framework/dotnet\\.js\":\"\\./_framework/dotnet\\.[a-z0-9]+\\.js\"", html);
+        Assert.True(html.IndexOf("type=\"importmap\"", StringComparison.Ordinal) < html.IndexOf("<script src=", StringComparison.Ordinal));
+    }
 }
