@@ -1,0 +1,176 @@
+@using Kompanion.Core.Guide
+@using Kompanion.Core.Play
+@using Kompanion.Core.Reminders
+@inject GuideBook Guide
+@inject IJSRuntime Js
+
+@{
+    var steps = Guide.Steps(new GuideContext(ArmyListId, Turn, Order, Unit, State, Target, Sprung));
+    // Picking a vehicle folds four steps into one, so the place can fall off the end.
+    var at = Math.Min(current, steps.Count - 1);
+}
+<div class="guide">
+    <div class="guide-bar">
+        <div class="guide-mode" role="group" aria-label="How to show the steps">
+            <button type="button" class="nav-link @(summary ? null : "active")" aria-pressed="@(summary ? "false" : "true")" @onclick="() => ShowAsync(false)">Step by step</button>
+            <button type="button" class="nav-link @(summary ? "active" : null)" aria-pressed="@(summary ? "true" : "false")" @onclick="() => ShowAsync(true)">Summary</button>
+        </div>
+        @if (Targets.Count > 0)
+        {
+            <label class="guide-target">
+                Shooting at
+                <select class="form-select" value="@(Target is null ? "" : targetId.ToString())" @onchange="e => targetId = Guid.TryParse((string?)e.Value, out var id) ? id : null">
+                    <option value="">Not chosen</option>
+                    @foreach (var option in Targets)
+                    {
+                        <option value="@option.Target.State.Id">@option.Name</option>
+                    }
+                </select>
+            </label>
+        }
+    </div>
+    @if (Targets.Count > 0 && Target is null)
+    {
+        <p class="text-body-secondary">Choose the target to see its numbers and rules in each step. It changes nothing in the game.</p>
+    }
+
+    <ol class="guide-steps">
+        @foreach (var (step, index) in steps.Select((s, i) => (s, i)))
+        {
+            var open = summary || index == at;
+            <li @key="step.Id" class="@(open ? "open" : null)">
+                @if (summary)
+                {
+                    <h3 class="guide-title"><span class="guide-number">@(index + 1)</span> @step.Title</h3>
+                }
+                else
+                {
+                    <button type="button" class="guide-title" aria-expanded="@(open ? "true" : "false")" @onclick="() => current = index">
+                        <span class="guide-number">@(index + 1)</span> @step.Title
+                    </button>
+                }
+                @if (open)
+                {
+                    <p class="guide-short">@step.Short</p>
+                    @if (step.Points.Count > 0)
+                    {
+                        <ul class="guide-points">
+                            @foreach (var point in step.Points)
+                            {
+                                @if (point.Text.Length == 0)
+                                {
+                                    <li>@point.Label</li>
+                                }
+                                else
+                                {
+                                    <li><strong>@point.Label</strong> @point.Text</li>
+                                }
+                            }
+                        </ul>
+                    }
+                    @if (step.Reminders.Count > 0)
+                    {
+                        <ReminderList Reminders="step.Reminders" />
+                    }
+                    @if (step.TargetReminders.Count > 0)
+                    {
+                        <h4 class="side-heading">For the target</h4>
+                        <ReminderList Reminders="step.TargetReminders" />
+                    }
+                    @if (!summary)
+                    {
+                        <details class="guide-why">
+                            <summary>Why</summary>
+                            <p>@step.Why</p>
+                            <small>@step.Source</small>
+                        </details>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-light" disabled="@(index == 0)" @onclick="() => current = index - 1">Back</button>
+                            @if (index < steps.Count - 1)
+                            {
+                                var next = steps[index + 1].Title;
+                                <button type="button" class="btn btn-accent" @onclick="() => current = index + 1">Next: @next</button>
+                            }
+                        </div>
+                    }
+                }
+            </li>
+        }
+    </ol>
+    <p class="source-note mt-3">The guide explains. Pins, casualties and Rift Dice are still yours to change above.</p>
+</div>
+
+@code {
+    private const string Key = "kompanion.guide";
+
+    // Shared by every guide on the page, so the choice holds from unit to unit without waiting for storage.
+    private static bool summary;
+    private static bool read;
+
+    private int current;
+    private Guid? targetId;
+    private (Guid Unit, Order Order) shown;
+
+    [Parameter, EditorRequired]
+    public required string ArmyListId { get; set; }
+
+    [Parameter, EditorRequired]
+    public required int Turn { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Unit Unit { get; set; }
+
+    [Parameter, EditorRequired]
+    public required GameUnit State { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Order Order { get; set; }
+
+    [Parameter]
+    public bool Sprung { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<TargetOption> Targets { get; set; } = [];
+
+    /// <summary>Null again once the chosen unit is destroyed or taken out of the game.</summary>
+    private GuideTarget? Target => Targets.FirstOrDefault(t => t.Target.State.Id == targetId)?.Target;
+
+    protected override void OnParametersSet()
+    {
+        if (shown != (State.Id, Order))
+        {
+            shown = (State.Id, Order);
+            (current, targetId) = (0, null);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (read)
+        {
+            return;
+        }
+
+        read = true;
+        try
+        {
+            summary = await Js.InvokeAsync<string?>("localStorage.getItem", Key) == "summary";
+        }
+        catch (JSException)
+        {
+            // Some browsers refuse storage in private windows.
+        }
+    }
+
+    private async Task ShowAsync(bool asSummary)
+    {
+        summary = asSummary;
+        try
+        {
+            await Js.InvokeVoidAsync("localStorage.setItem", Key, asSummary ? "summary" : "steps");
+        }
+        catch (JSException)
+        {
+        }
+    }
+}

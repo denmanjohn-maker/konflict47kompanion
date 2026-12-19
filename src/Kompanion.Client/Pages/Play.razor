@@ -1,6 +1,7 @@
 @page "/play"
 @attribute [Authorize]
 @using Kompanion.Client.Play
+@using Kompanion.Core.Guide
 @using Kompanion.Core.Play
 @using Kompanion.Core.Reminders
 @inject ArmyListStore Armies
@@ -217,7 +218,7 @@ else
                 {
                     <button type="button" class="btn btn-outline-light play-back" @onclick="() => selected = null">All units</button>
                     <UnitPanel ArmyListId="@Game.ArmyOf(current.Id)" Turn="Game.Turn" Name="@((IsTheirs(current) ? "Their " : "") + NameOf(current))" Unit="UnitOf(current)" State="current"
-                               OnChange="changed => Store.SetAsync(Game!.Change(changed.Id, _ => changed))" />
+                               Targets="TargetsOf(current)" Sprung="sprung.Contains(current.Id)" OnSpring="id => { sprung.Add(id); }" OnChange="ChangeAsync" />
                 }
                 else
                 {
@@ -248,11 +249,39 @@ else
     private bool failed;
     private HashSet<Guid> keeping = [];
 
+    /// <summary>Units whose Fire order this turn came from an ambush. Not saved: it only changes what the guide explains.</summary>
+    private readonly HashSet<Guid> sprung = [];
+
     private Game? Game => Store.Game;
 
     private GameUnit? Selected => Game?.Everyone.FirstOrDefault(u => u.Id == selected && !u.Destroyed);
 
     private bool IsTheirs(GameUnit state) => Game?.Opponent?.Units.Any(u => u.Id == state.Id) == true;
+
+    /// <summary>The other side's units still in play, for the guide. Empty until both sides are tracked.</summary>
+    private List<TargetOption> TargetsOf(GameUnit firing)
+    {
+        if (Game?.Opponent is not { } side || opposing is null)
+        {
+            return [];
+        }
+
+        var theirs = IsTheirs(firing);
+        return (theirs ? Game.Units : side.Units)
+            .Where(u => !u.Destroyed)
+            .Select(u => new TargetOption((theirs ? "Your " : "Their ") + NameOf(u), new GuideTarget(theirs ? Game.ArmyListId : side.ArmyListId, UnitOf(u), u)))
+            .ToList();
+    }
+
+    private Task ChangeAsync(GameUnit changed)
+    {
+        if (changed.Order != Order.Fire)
+        {
+            sprung.Remove(changed.Id);
+        }
+
+        return Store.SetAsync(Game!.Change(changed.Id, _ => changed));
+    }
 
     /// <summary>Looked up on the unit's own side, because both sides can play the same army.</summary>
     private Unit UnitOf(GameUnit state) => (IsTheirs(state) ? theirUnits : units)[state.UnitId];
@@ -392,6 +421,7 @@ else
     private async Task UndoAsync()
     {
         await Store.UndoAsync();
+        sprung.RemoveWhere(id => Game?.Everyone.Any(u => u.Id == id && u.Order == Order.Fire) != true);
         ending = false;
         choosing = Game?.Units.Count == 0;
         if (Game is not null && (army?.Id != Game.ArmyListId || opposing?.Id != Game.Opponent?.ArmyListId))
@@ -422,6 +452,7 @@ else
     private async Task NextTurnAsync()
     {
         await Store.SetAsync(Game!.EndTurn(keeping));
+        sprung.Clear();
         (ending, selected) = (false, null);
     }
 

@@ -1,7 +1,9 @@
 @page "/rules"
 @attribute [Authorize]
+@using Kompanion.Core.Guide
 @using Kompanion.Core.Reminders
 @inject ReminderEngine Engine
+@inject GuideBook Guide
 
 <PageTitle>Rules – Konflikt '47 Kompanion</PageTitle>
 
@@ -10,6 +12,15 @@
 
 <label class="form-label" for="search">Search reminders</label>
 <input id="search" type="search" class="form-control picker-search" autocomplete="off" @bind="search" @bind:event="oninput" />
+
+@if (Shooting.Count > 0)
+{
+    <section class="unit-group">
+        <h2 class="category">How shooting works</h2>
+        <p class="text-body-secondary">The steps of a Fire order, and of the shooting in an Advance. In a game, the Play page goes through them for the unit you are using.</p>
+        <ReminderList Reminders="Shooting" />
+    </section>
+}
 
 @foreach (var group in Groups)
 {
@@ -25,7 +36,7 @@
     </section>
 }
 
-@if (!Groups.Any())
+@if (!Groups.Any() && Shooting.Count == 0)
 {
     <p class="mt-4">No reminders match “@search”.</p>
 }
@@ -33,9 +44,17 @@
 @code {
     private string search = "";
 
+    private bool Matches(params string[] texts) => search.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .All(w => texts.Any(t => t.Contains(w, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>The guide's steps, without the ones that only hold a unit's reminders.</summary>
+    private List<Reminder> Shooting => Guide.Texts
+        .Where(t => t.Id is not ("after" or "also") && Matches(t.Title, t.Short, t.Why))
+        .Select(t => new Reminder(t.Title, $"{t.Short} {t.Why}", ReminderEngine.Describe(t.Source, null), false))
+        .ToList();
+
     private List<IGrouping<string, ReminderRule>> Groups => Engine.Rules
-        .Where(r => search.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .All(w => r.Title.Contains(w, StringComparison.OrdinalIgnoreCase) || r.Text.Contains(w, StringComparison.OrdinalIgnoreCase)))
+        .Where(r => Matches(r.Title, r.Text))
         .GroupBy(Group)
         .OrderBy(g => g.Key != "Everyone").ThenBy(g => g.Key)
         .ToList();

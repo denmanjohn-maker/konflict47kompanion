@@ -36,12 +36,16 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
     }
 
     /// <summary>What applies now: what the unit's numbers say, then its own rules, then the general ones.</summary>
-    public IReadOnlyList<Reminder> Evaluate(ReminderContext context)
+    public IReadOnlyList<Reminder> Evaluate(ReminderContext context) => EvaluateBySteps(context).Select(r => r.Reminder).ToList();
+
+    /// <summary>The same reminders in the same order, each with the step of the order guide it belongs to.</summary>
+    public IReadOnlyList<StepReminder> EvaluateBySteps(ReminderContext context)
     {
         var matching = rules.Where(r => r.At.Contains(context.Moment) && Holds(r.When, context)).ToList();
         return Calculated(context)
-            .Concat(matching.OrderBy(Generality).Select(r => new Reminder(r.Title, r.Text, Describe(r.Source, context.Unit), r.Important)))
-            .OrderByDescending(r => r.Important)
+            .Concat(matching.OrderBy(Generality).Select(r => new StepReminder(
+                new Reminder(r.Title, r.Text, Describe(r.Source, context.Unit), r.Important), r.Step, r.Hit, r.When is not null)))
+            .OrderByDescending(r => r.Reminder.Important)
             .ToList();
     }
 
@@ -62,7 +66,10 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
         null => 4,
     };
 
-    private static IEnumerable<Reminder> Calculated(ReminderContext context)
+    /// <summary>The step for what holds through the whole order: the guide shows it first.</summary>
+    public const string FirstStep = "first";
+
+    private static IEnumerable<StepReminder> Calculated(ReminderContext context)
     {
         if (context is not { Unit: { } unit, State: { } state })
         {
@@ -73,25 +80,27 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
 
         if (context.Moment == Moment.BeforeOrder && OrderTest(unit, state, null) is { } target)
         {
-            yield return new Reminder(
-                "Order Test",
-                target > 0
-                    ? $"Pinned. Roll {target} or less on 2D6 before it acts. Pass: remove one Pin Marker. Fail: it goes Down."
-                    : "Its Morale Value is down to 0. Check the rulebook: the unit may be destroyed.",
-                Describe(new ReminderSource(SourceDocumentKind.FieldManual, 29), unit),
-                true);
+            yield return new StepReminder(
+                new Reminder(
+                    "Order Test",
+                    target > 0
+                        ? $"Pinned. Roll {target} or less on 2D6 before it acts. Pass: remove one Pin Marker. Fail: it goes Down."
+                        : "Its Morale Value is down to 0. Check the rulebook: the unit may be destroyed.",
+                    Describe(new ReminderSource(SourceDocumentKind.FieldManual, 29), unit),
+                    true),
+                null);
         }
 
         if (context.Moment == Moment.UnderFire && MoraleCheck(unit, state) is { } check)
         {
-            yield return new Reminder("Morale Check", check, Describe(new ReminderSource(SourceDocumentKind.Rulebook, 72), unit), true);
+            yield return new StepReminder(new Reminder("Morale Check", check, Describe(new ReminderSource(SourceDocumentKind.Rulebook, 72), unit), true), "morale");
         }
 
         if (context.Moment is Moment.Advance or Moment.Run && unit.Movement.Count > 0)
         {
             var rates = unit.Movement.Select(m =>
                 (context.Moment == Moment.Run ? m.Run : m.Advance) + (m.When is null ? "" : $" ({LowerFirst(m.When)})"));
-            yield return new Reminder("Move", string.Join(", ", rates), page, false);
+            yield return new StepReminder(new Reminder("Move", string.Join(", ", rates), page, false), "move");
         }
 
         if (unit.Rift is { } rift && context.Moment is not (Moment.Rally or Moment.Down))
@@ -99,12 +108,12 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
             // The strongest die decides: Surging, then Active, then Exhausted (rulebook, page 57).
             if (rift.SurgingBonus is not null && state.RiftDice.Contains(RiftDie.Surging))
             {
-                yield return new Reminder("Surging", rift.SurgingBonus + ".", page, true);
+                yield return new StepReminder(new Reminder("Surging", rift.SurgingBonus + ".", page, true), FirstStep);
             }
 
             if (rift.ExhaustedPenalty is not null && AllExhausted(state))
             {
-                yield return new Reminder("Exhausted", rift.ExhaustedPenalty + ".", page, true);
+                yield return new StepReminder(new Reminder("Exhausted", rift.ExhaustedPenalty + ".", page, true), FirstStep);
             }
         }
     }
@@ -137,10 +146,10 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
     private static string LowerFirst(string text) => char.ToLowerInvariant(text[0]) + text[1..];
 
     /// <summary>The 2D6 target for an Order Test, before officer bonuses, or null when the unit does not need one.</summary>
-    /// <param name="order">A Rally, and units that are told to, ignore Pin Markers.</param>
+    /// <param name="order">A Rally, and units that are told to, ignore Pin Markers. Down needs no test (rulebook, page 54).</param>
     public static int? OrderTest(Unit unit, GameUnit state, Order? order)
     {
-        if (state.Pins == 0 || unit.Profiles.FirstOrDefault(p => p.Quality == state.Quality) is not { } profile)
+        if (state.Pins == 0 || order == Order.Down || unit.Profiles.FirstOrDefault(p => p.Quality == state.Quality) is not { } profile)
         {
             return null;
         }
@@ -166,7 +175,7 @@ public class ReminderEngine(IReadOnlyList<ReminderRule> rules)
     private static IReadOnlyList<string> Gear(GameUnit state) => state.Gear ?? [];
 
     /// <summary>A rule the unit always has, or bought as an option.</summary>
-    private static bool HasRule(Unit unit, GameUnit state, string rule) =>
+    public static bool HasRule(Unit unit, GameUnit state, string rule) =>
         unit.SpecialRules.Any(r => IsRule(r.Name, rule))
         || Gear(state).Any(g => IsRule(g, rule) || g.Contains($"{rule} special rule", StringComparison.OrdinalIgnoreCase));
 

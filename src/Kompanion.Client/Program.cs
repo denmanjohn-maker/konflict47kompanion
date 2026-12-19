@@ -3,6 +3,7 @@ using Kompanion.Client.Accounts;
 using Kompanion.Client.Forces;
 using Kompanion.Client.Log;
 using Kompanion.Client.Play;
+using Kompanion.Core.Guide;
 using Kompanion.Core.Reminders;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -21,5 +22,6 @@ builder.Services.AddScoped<GameStore>();
 builder.Services.AddScoped<ForceStore>();
 builder.Services.AddScoped<LogStore>();
 builder.Services.AddSingleton(_ => ReminderEngine.Load());
+builder.Services.AddSingleton(sp => GuideBook.Load(sp.GetRequiredService<ReminderEngine>()));
 
 await builder.Build().RunAsync();

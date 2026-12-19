@@ -1,6 +1,8 @@
+@using Kompanion.Core.Guide
 @using Kompanion.Core.Play
 @using Kompanion.Core.Reminders
 @inject ReminderEngine Engine
+@inject GuideBook Guide
 
 <h2 class="unit-panel-name"><Icon Name="@Unit.Category" /> @Name</h2>
 <p class="text-body-secondary mb-3">
@@ -72,7 +74,7 @@ else if (State.Order is { } given)
         <button type="button" class="btn btn-outline-light" @onclick="() => Change(State with { Order = null }, Moment.BeforeOrder)">Put the die back</button>
         @if (given == Order.Ambush)
         {
-            <button type="button" class="btn btn-outline-light" @onclick="() => Change(State.Give(Order.Fire), Moment.Fire)">Spring the ambush</button>
+            <button type="button" class="btn btn-outline-light" @onclick="SpringAsync">Spring the ambush</button>
         }
     </p>
 }
@@ -81,7 +83,10 @@ else
     <div class="orders" role="group" aria-label="Give an order">
         @foreach (var option in Enum.GetValues<Order>())
         {
-            <button type="button" class="btn btn-outline-light" @onclick="() => GiveAsync(option)"><Icon Name="@option.ToString()" /> @option</button>
+            <button type="button" class="btn btn-outline-light" @onclick="() => GiveAsync(option)">
+                <span class="order-name"><Icon Name="@option.ToString()" /> @option</span>
+                <small>@Guide.OrderNote(ArmyListId, Turn, Unit, State, option)</small>
+            </button>
         }
     </div>
 }
@@ -93,7 +98,14 @@ else
     }
 </div>
 
-<ReminderList Reminders="Engine.Evaluate(new ReminderContext(ArmyListId, Turn, moment, Unit, State))" />
+@if (State.Order is { } guided && GuideBook.Covers(guided) && moment == MomentOf(guided))
+{
+    <OrderGuide ArmyListId="@ArmyListId" Turn="Turn" Unit="Unit" State="State" Order="guided" Sprung="Sprung" Targets="Targets" />
+}
+else
+{
+    <ReminderList Reminders="Engine.Evaluate(new ReminderContext(ArmyListId, Turn, moment, Unit, State))" />
+}
 
 @if (Engine.NotCovered(Unit) is { Count: > 0 } others)
 {
@@ -124,6 +136,17 @@ else
 
     [Parameter]
     public EventCallback<GameUnit> OnChange { get; set; }
+
+    /// <summary>The units it could shoot at: the other side's, when both sides are tracked.</summary>
+    [Parameter]
+    public IReadOnlyList<TargetOption> Targets { get; set; } = [];
+
+    /// <summary>Its Fire order came from springing an ambush.</summary>
+    [Parameter]
+    public bool Sprung { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnSpring { get; set; }
 
     private Profile? Profile => Unit.Profiles.FirstOrDefault(p => p.Quality == State.Quality);
 
@@ -158,6 +181,12 @@ else
     {
         moment = next ?? moment;
         return OnChange.InvokeAsync(state);
+    }
+
+    private async Task SpringAsync()
+    {
+        await OnSpring.InvokeAsync(State.Id);
+        await Change(State.Give(Order.Fire), Moment.Fire);
     }
 
     private Task GiveAsync(Order order)
