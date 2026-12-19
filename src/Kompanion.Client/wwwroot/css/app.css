@@ -771,7 +771,8 @@ input[type="date"] {
 .banner .scene {
     position: static;
     display: block;
-    height: clamp(9rem, 24vw, 16rem);
+    /* The scene is cropped from the top, so the height follows the width to show the walkers whole on any screen. */
+    height: max(9rem, 22.5vw);
 }
 
 /* The scene runs edge to edge, out of the page's container. */
@@ -791,19 +792,40 @@ input[type="date"] {
 
 .hero-text {
     position: relative;
-    padding-block: clamp(2.5rem, 7vw, 5rem) clamp(7rem, 14vw, 10rem);
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(5rem, 10vw, 8rem);
+    text-shadow: 0 2px 14px rgb(14 20 21 / 0.7);
 }
 
+/* The site's name, as large as the screen allows, on two lines. */
 .hero h1 {
-    max-width: 12ch;
-    font-size: clamp(2.75rem, 7.5vw, 5rem);
-    line-height: 0.95;
+    margin: 0;
+    font-size: clamp(3.25rem, 8.5vw, 7rem);
+    line-height: 0.88;
+}
+
+.hero h1 .line {
+    display: block;
+}
+
+.hero h1 .year {
+    color: var(--k47-accent);
+}
+
+.hero .tagline {
+    max-width: 20ch;
+    margin-block: 1rem 0;
+    font-size: clamp(1.375rem, 2.6vw, 2rem);
+    line-height: 1.05;
     text-wrap: balance;
 }
 
 .hero .lead {
-    max-width: 34ch;
-    margin-block: 1.25rem 1.5rem;
+    max-width: 30ch;
+    margin-block: 1rem 1.5rem;
+}
+
+.hero .btn {
+    text-shadow: none;
 }
 
 .rift {
@@ -1375,8 +1397,8 @@ input[type="date"] {
     color: inherit;
 }
 
-@media (max-width: 1099.98px) {
-    /* Too narrow to set words over the scene, so it goes underneath them. */
+@media (max-width: 1399.98px) {
+    /* Too narrow to set words beside the battle, so the scene goes underneath them. */
     .scene {
         position: static;
         display: block;
@@ -1393,8 +1415,8 @@ input[type="date"] {
         padding-block: 2rem 1.5rem;
     }
 
-    .hero h1 {
-        max-width: 20ch;
+    .hero .tagline {
+        max-width: none;
     }
 
     .hero .lead {

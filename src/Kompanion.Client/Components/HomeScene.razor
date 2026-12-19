@@ -1,42 +1,162 @@
-@* Drawn for this site. Decorative, so it is hidden from screen readers. *@
-<svg class="scene" viewBox="0 0 1600 528" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+@* Drawn for this site: a US force meets the Axis under the Rift. Decorative, so it is hidden from screen readers.
+   The units come from the army lists. US, on the left: an M8A1 Grizzly Medium Assault Walker, US Heavy Infantry and
+   Firefly Airborne troops. Axis, on the right: a Pz.Kpfl. I Spinne, Totenkorps and Schreckwulfen.
+   Everything that matters sits right of x=700, because narrow screens crop the left. *@
+<svg class="scene" viewBox="0 0 1600 640" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
     <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#1a2327" /><stop offset=".62" stop-color="#34453f" /><stop offset="1" stop-color="#6b6a48" />
         </linearGradient>
-        <radialGradient id="glow"><stop offset="0" stop-color="#8ce3d7" stop-opacity=".75" /><stop offset=".4" stop-color="#5fd0c0" stop-opacity=".25" /><stop offset="1" stop-color="#5fd0c0" stop-opacity="0" /></radialGradient>
+        @* The Rift: crimson at its heart, with every other colour leaking out around it. *@
+        <radialGradient id="glow"><stop offset="0" stop-color="#fff0f4" stop-opacity=".9" /><stop offset=".16" stop-color="#ff4d73" stop-opacity=".7" /><stop offset=".42" stop-color="#c0123c" stop-opacity=".42" /><stop offset=".72" stop-color="#6b1fb5" stop-opacity=".22" /><stop offset="1" stop-color="#6b1fb5" stop-opacity="0" /></radialGradient>
+        <radialGradient id="ember"><stop offset="0" stop-color="#ffb347" stop-opacity=".6" /><stop offset=".5" stop-color="#ff5a1f" stop-opacity=".22" /><stop offset="1" stop-color="#ff5a1f" stop-opacity="0" /></radialGradient>
+        <radialGradient id="chill"><stop offset="0" stop-color="#5fe0d0" stop-opacity=".5" /><stop offset=".5" stop-color="#3a7bff" stop-opacity=".2" /><stop offset="1" stop-color="#3a7bff" stop-opacity="0" /></radialGradient>
+        <radialGradient id="fever"><stop offset="0" stop-color="#ff4fd8" stop-opacity=".5" /><stop offset="1" stop-color="#ff4fd8" stop-opacity="0" /></radialGradient>
+        <linearGradient id="tear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" /><stop offset=".35" stop-color="#ffd3df" /><stop offset=".7" stop-color="#ff3d6e" /><stop offset="1" stop-color="#a00c2c" /></linearGradient>
         <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e6d9a8" stop-opacity=".32" /><stop offset="1" stop-color="#e6d9a8" stop-opacity="0" /></linearGradient>
+        <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d9a8" stop-opacity="0" /><stop offset="1" stop-color="#e6d9a8" stop-opacity=".38" /></linearGradient>
+        <linearGradient id="shade"><stop offset="0" stop-color="#0e1415" stop-opacity=".55" /><stop offset="1" stop-color="#0e1415" stop-opacity="0" /></linearGradient>
+        <radialGradient id="spark"><stop offset="0" stop-color="#e8f4ff" stop-opacity=".9" /><stop offset=".35" stop-color="#8fbdf0" stop-opacity=".4" /><stop offset="1" stop-color="#8fbdf0" stop-opacity="0" /></radialGradient>
+
+        @* M8A1 Grizzly: a two-legged assault walker with a Tesla cannon. *@
+        <g id="grizzly">
+            <path d="M728 462h38l-8 43-16 23 18 60h24v16h-72v-16h18l-14-58 14-30z" />
+            <path d="M790 462h38l18 43-12 27 16 56h24v16h-72v-16h20l-16-54 8-32z" />
+            <path d="M722 448h114v24H722z" />
+            <path d="M700 352l120-6 36 26 6 68-24 12H716l-22-22z" />
+            <path d="M760 346l8-20h44l12 22z" />
+            <path d="M708 318h8v36h-8zM724 326h8v28h-8zM789 286h3v40h-3z" />
+            <path d="M840 378h40v32h-40zM880 388h80v12h-80zM926 382h6v24h-6zM940 382h6v24h-6z" />
+            <circle cx="965" cy="394" r="7" />
+            <path d="M694 380l-22 6-10 54 14 36h24l4-36-14-4 10-36z" />
+        </g>
+        @* US Heavy Infantry, facing right. Feet at 0,0. *@
+        <g id="trooper">
+            <circle cx="0" cy="-62" r="9" />
+            <path d="M-14-52h28l4 26-8 2 2 24H2L0-20-4 0h-10l4-26-8-4z" />
+            <path d="M6-44l38-4v4l-34 6zM-22-50h10v20h-10z" />
+        </g>
+        @* Totenkorps, facing left with its arms out. *@
+        <g id="corpse">
+            <circle cx="-5" cy="-58" r="8" />
+            <path d="M-8-50l16 4 4 22-6 24h-8l2-18-6 18h-8l6-24z" />
+            <path d="M-6-46l-28 6v4l28-2zM-6-40l-24 12 1 3 24-8z" />
+        </g>
+        @* Schreckwulf, bounding left. *@
+        <g id="wulf">
+            <polygon points="-58,-54 -44,-62 -42,-76 -34,-63 -10,-70 22,-58 42,-40 64,-30 78,-8 70,-4 52,-22 36,-22 30,-4 20,-4 18,-26 -8,-30 -26,-8 -44,2 -48,-4 -30,-22 -34,-36 -50,-40" />
+            <circle cx="-45" cy="-55" r="2.200" fill="#d8fff8" />
+        </g>
+        @* Firefly Airborne, coming down on a jump pack. *@
+        <g id="firefly">
+            <path d="M-9 8-52-60" fill="none" stroke="#e6d9a8" stroke-opacity=".3" stroke-width="2.500" />
+            <path d="M-12-4h6l-7 30z" fill="#e6d9a8" />
+            <circle cx="0" cy="-24" r="5" />
+            <path d="M-6-18h12l-1 14 4 14-5 1-4-11-3 11-5-1 3-14z" />
+            <path d="M-12-18h6v14h-6zM4-12l18 4v2L4-8z" />
+        </g>
+        <path id="arcs" d="M1071 394l30 22-6 16 40 18 22-4 12 20 36 19M1071 394l34-22 18 24 42-20 24 34 46-14 30 30 30 8 17 6M1123 396l10-30 16 6M1189 420l22 30" />
     </defs>
-    <rect width="1600" height="560" fill="url(#sky)" />
-    <path d="M700 470 560 0h130zM905 470 1010 0h110z" fill="url(#beam)" />
+
+    <rect width="1600" height="640" fill="url(#sky)" />
+    <path d="M560 570 430 0h120zM905 570 1010 0h110zM1180 570 1120 0h110z" fill="url(#beam)" />
 
     <g class="rift">
-        <ellipse cx="1330" cy="190" rx="330" ry="300" fill="url(#glow)" />
-        <path d="M1345-10l-24 84 30 34-42 78 26 30-34 92 22 22-20 74 46-92-20-26 38-84-26-34 40-76-28-38z" fill="#d8fff8" />
-        <path d="M1335 108l-62 26 20 12-54 30M1331 216l70 22-18 16 58 34M1309 300l-50 30" fill="none" stroke="#8ce3d7" stroke-width="4" />
+        <ellipse cx="1330" cy="230" rx="520" ry="450" fill="url(#glow)" />
+        <ellipse cx="1130" cy="330" rx="260" ry="200" fill="url(#ember)" />
+        <ellipse cx="1520" cy="110" rx="240" ry="200" fill="url(#chill)" />
+        <ellipse cx="1500" cy="380" rx="220" ry="180" fill="url(#fever)" />
+        <g fill="none" stroke-width="5" stroke-linecap="round">
+            <path d="M1090 190a270 120 -18 0 1 500-60" stroke="#b46bff" opacity=".55" />
+            <path d="M1600 300a290 130 12 0 1-520 70" stroke="#ff8a3c" opacity=".5" />
+            <path d="M1160 80a200 80 24 0 0 400 150" stroke="#ffe45c" opacity=".4" />
+            <path d="M1560 20a240 100 -30 0 1-330 330" stroke="#5fe0d0" opacity=".45" />
+        </g>
+        <g transform="translate(1345 -10) scale(1.450) translate(-1345 10)">
+            <path d="M1345-10l-24 84 30 34-42 78 26 30-34 92 22 22-20 74 46-92-20-26 38-84-26-34 40-76-28-38z" fill="none" stroke="#e0163f" stroke-width="16" stroke-linejoin="round" opacity=".6" />
+            <path d="M1345-10l-24 84 30 34-42 78 26 30-34 92 22 22-20 74 46-92-20-26 38-84-26-34 40-76-28-38z" fill="url(#tear)" />
+        </g>
+        <g fill="none" stroke-width="5" stroke-linejoin="bevel">
+            <path d="M1330 150l-84 34 28 18-86 36 30 20-70 34" stroke="#e0163f" />
+            <path d="M1326 300l96 30-24 24 84 46-22 20 70 40" stroke="#ff4fd8" />
+            <path d="M1296 420l-70 40 22 18-76 44" stroke="#ff8a3c" />
+            <path d="M1372 70l70-34-10 30 82-20" stroke="#ffe45c" />
+            <path d="M1376 212l64-22 4 30 74-14-16 34 60 6" stroke="#b46bff" />
+            <path d="M1322 60l-60-44 6 36-78-30" stroke="#5fe0d0" />
+            <path d="M1350 470l48 36-10 22 50 30" stroke="#e0163f" />
+        </g>
+        <g>
+            <circle cx="1168" cy="118" r="5" fill="#ffe45c" /><circle cx="1228" cy="286" r="4" fill="#ff4fd8" /><circle cx="1478" cy="170" r="5" fill="#ff8a3c" />
+            <circle cx="1544" cy="288" r="4" fill="#5fe0d0" /><circle cx="1108" cy="252" r="4" fill="#e0163f" /><circle cx="1452" cy="56" r="4" fill="#b46bff" />
+            <circle cx="1574" cy="196" r="3" fill="#ffe45c" /><circle cx="1262" cy="92" r="3" fill="#ff8a3c" /><circle cx="1416" cy="356" r="4" fill="#ffe45c" />
+        </g>
     </g>
-
-    <path d="M0 400h70v-62h34v24h40v-70l24-26 24 26v86h52v-46h66v66h60v-92h18v-34h16v34h22v70h74v-40h50v62h92v-80l34-20v44h40v56h84v-34h62v50h86v-86h28v-28h20v52h34v62h96v-50h60v34h72v-74l40-28 40 28v90h70v-44h52v62h72v-34h50v180H0z" fill="#27322f" />
-
-    <path d="M0 470h120v-96l22 12v-32l30 18v70h46v-38h26v66h150l40-14h190l60 18h300l70-20h180l40 16h326v90H0z" fill="#182021" />
-    <path d="M40 470v-150h16v22h22v-34h14v34h20v128zM58 366h14v20H58zM58 404h14v20H58z" fill="#182021" fill-rule="evenodd" />
 
     <g fill="#0e1415">
-        <path d="M1050 238h96l26 20v52l-22 22h-104l-24-22v-50z" />
-        <path d="M1068 214h52l12 24h-76z" />
-        <path d="M1030 270h-58v-9h-20v29h20v-8h58z" />
-        <path d="M1164 262h34l14 16v40l-14 12h-34zM1180 330h18l-4 46h-18z" />
-        <path d="M1064 330h30l-10 34 18 44-12 62h26v16h-74v-16h20l8-58-26-50z" />
-        <path d="M1114 330h32l20 50-12 34 22 56h24v16h-72v-16h16l-20-58 8-34z" />
-        <path d="M1128 214V150h4v64z" />
+        <use href="#firefly" transform="translate(995 258) rotate(16) scale(1.300)" />
+        <use href="#firefly" transform="translate(1092 304) rotate(16) scale(1.150)" />
+        <use href="#firefly" transform="translate(1196 226) rotate(16) scale(.950)" />
+        <use href="#firefly" transform="translate(1222 318) rotate(16) scale(1.250)" />
     </g>
-    <path d="M1060 262h46v8h-46z" fill="#5fd0c0" />
 
-    <path d="M0 500l90-16 120 14 160-20 190 22 170-16 210 18 190-20 170 16 140-14 160 16v60H0z" fill="#0e1415" />
-    <g fill="#0e1415">
-        <path d="M770 492v-34l-8-12 4-22 8-6a9 9 0 1 1 14 0l8 6-2 34 8 34h-10l-8-28-5 28z" />
-        <path d="M766 438l8-8 22 3 40-4v4l-40 6-6 8h-5v-7l-12 2z" />
-        <path d="M676 496v-30l-8-12 4-20 8-6a9 9 0 1 1 14 0l8 6-2 32 8 30h-10l-8-25-5 25z" />
-        <path d="M672 446l8-8 22 3 40-4v4l-40 6-6 8h-5v-7l-12 2z" />
+    <path d="M286 480c-30-40 10-70-10-110s30-70 10-120 40-80 30-130h60c10 50-30 80-10 130s-20 80 0 120-20 80 10 110zM1500 500c-24-36 10-60-6-100s26-60 8-100 30-70 24-110h50c8 44-26 70-8 110s-18 66 0 100-18 66 6 100z" fill="#222d2b" opacity=".7" />
+
+    <g transform="translate(0 100)">
+        <path d="M0 400h70v-62h34v24h40v-70l24-26 24 26v86h52v-46h66v66h60v-92h18v-34h16v34h22v70h74v-40h50v62h92v-80l34-20v44h40v56h84v-34h62v50h86v-86h28v-28h20v52h34v62h96v-50h60v34h72v-74l40-28 40 28v90h70v-44h52v62h72v-34h50v180H0z" fill="#27322f" />
     </g>
+    @* A second walker, further back. *@
+    <use href="#grizzly" transform="translate(189 330) scale(.420)" fill="#182021" />
+    <g transform="translate(0 100)" fill="#182021">
+        <path d="M0 470h120v-96l22 12v-32l30 18v70h46v-38h26v66h150l40-14h190l60 18h300l70-20h180l40 16h326v90H0z" />
+        <path d="M40 470v-150h16v22h22v-34h14v34h20v128zM58 366h14v20H58zM58 404h14v20H58z" fill-rule="evenodd" />
+    </g>
+    <rect y="330" width="1600" height="280" fill="url(#haze)" />
+    <rect width="760" height="640" fill="url(#shade)" />
+
+    <path d="M0 600l90-16 120 14 160-20 190 22 170-16 210 18 190-20 170 16 140-14 160 16v60H0z" fill="#0e1415" />
+
+    @* Axis: the Spinne and its gravity weapon. *@
+    <g transform="translate(50 0)">
+        <path d="M1284 462 1236 420 1212 600M1316 472 1296 522 1284 600M1384 472 1408 522 1420 600M1418 460 1470 418 1496 600" fill="none" stroke="#0e1415" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" />
+        <g fill="#0e1415">
+            <path d="M1262 430l28-26 110-4 32 24-4 38-28 14h-112l-26-18z" />
+            <path d="M1310 402l10-24h58l12 22z" />
+            <path d="M1196 384h116v10h-116zM1180 378h16v22h-16zM1396 340h3v60h-3z" />
+            <path d="M1198 596h28v10h-28zM1270 596h28v10h-28zM1406 596h28v10h-28zM1482 596h28v10h-28z" />
+        </g>
+        <path d="M1326 386h26v6h-26z" fill="#b9c2a9" />
+    </g>
+    <g fill="none" stroke="#b9c2a9" stroke-width="3">
+        <ellipse cx="1210" cy="389" rx="6" ry="18" opacity=".9" />
+        <ellipse cx="1182" cy="389" rx="10" ry="30" opacity=".6" />
+        <ellipse cx="1148" cy="389" rx="15" ry="44" opacity=".35" />
+    </g>
+
+    <g fill="#0e1415">
+        @* Rubble lifted by the gravity weapon. *@
+        <path d="M1150 462l12-8 10 6-4 12-14 2zM1118 508l10-4 6 8-10 6zM1172 440l6-4 6 5-5 6z" />
+        <use href="#corpse" transform="translate(1262 604) scale(1.050)" />
+        <use href="#corpse" transform="translate(1296 600)" />
+        <use href="#corpse" transform="translate(1330 606) scale(1.100)" />
+        <use href="#corpse" transform="translate(1368 602) scale(.950)" />
+        <use href="#wulf" transform="translate(1124 590) rotate(-8) scale(1.200)" />
+        <use href="#wulf" transform="translate(1196 528) rotate(-16) scale(1.350)" />
+
+        @* US: the Grizzly and its infantry. *@
+        <use href="#grizzly" transform="translate(100 0)" />
+        <use href="#trooper" transform="translate(742 606) scale(.900)" />
+        <use href="#trooper" transform="translate(776 604)" />
+        <use href="#trooper" transform="translate(988 606) scale(1.100)" />
+        <use href="#trooper" transform="translate(1024 602)" />
+    </g>
+    <path d="M904 366h34v8h-34z" fill="#8fbdf0" />
+
+    <circle cx="1071" cy="394" r="64" fill="url(#spark)" />
+    <circle cx="1205" cy="485" r="44" fill="url(#spark)" />
+    <g fill="none" stroke-linejoin="bevel">
+        <use href="#arcs" stroke="#8fbdf0" stroke-width="6" opacity=".55" />
+        <use href="#arcs" stroke="#e8f4ff" stroke-width="2" />
+    </g>
+    <path d="M1036 555l14-5-4 5 6 4zM1068 556l14-5-4 5 6 4z" fill="#e6d9a8" />
+    <path d="M1054 556l160 20M1086 557l160 32" fill="none" stroke="#e6d9a8" stroke-width="2" stroke-dasharray="26 44" opacity=".8" />
 </svg>
