@@ -1,4 +1,10 @@
 {
+  "rulebook": {
+    "edition": "2nd Printing",
+    "file": "Konflikt 47 Rulebook_Digital_230226.pdf",
+    "pageOffset": 1,
+    "weaponPages": [75, 77]
+  },
   "armyLists": [
     {
       "id": "axis",

@@ -5,7 +5,7 @@
 @inject IJSRuntime Js
 
 @{
-    var steps = Guide.Steps(new GuideContext(ArmyListId, Turn, Order, Unit, State, Target, Sprung));
+    var steps = Guide.Steps(new GuideContext(ArmyListId, Turn, Order, Unit, State, Target, Sprung, Weapons));
     // Picking a vehicle folds four steps into one, so the place can fall off the end.
     var at = Math.Min(current, steps.Count - 1);
 }
@@ -131,6 +131,10 @@
 
     [Parameter]
     public IReadOnlyList<TargetOption> Targets { get; set; } = [];
+
+    /// <summary>The rulebook's Weapons Charts. Empty when they have not been imported.</summary>
+    [Parameter]
+    public IReadOnlyList<Weapon> Weapons { get; set; } = [];
 
     /// <summary>Null again once the chosen unit is destroyed or taken out of the game.</summary>
     private GuideTarget? Target => Targets.FirstOrDefault(t => t.Target.State.Id == targetId)?.Target;
