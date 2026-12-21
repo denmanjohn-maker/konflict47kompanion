@@ -71,6 +71,8 @@ public class AccountTests : AppWithDatabase
     [Fact]
     public async Task Open_registration_stops_after_the_hourly_allowance()
     {
+        // The owner comes first, because the owner code only works while there are no accounts. It does not count.
+        var owner = await OwnerAsync();
         for (var i = 0; i < AccountEndpoints.OpenRegistrations.PerHour; i++)
         {
             (await RegisterAsync(App.CreateClient(), $"player{i}@example.com", "")).EnsureSuccessStatusCode();
@@ -79,7 +81,6 @@ public class AccountTests : AppWithDatabase
         Assert.Equal(HttpStatusCode.TooManyRequests, (await RegisterAsync(App.CreateClient(), "late@example.com", "")).StatusCode);
 
         // The refused account was not created, and an invite still works.
-        var owner = await OwnerAsync();
         Assert.DoesNotContain((await owner.GetFromJsonAsync<List<PlayerResponse>>("/api/players"))!, p => p.Email == "late@example.com");
         (await RegisterAsync(App.CreateClient(), "late@example.com", (await InviteAsync(owner)).Code)).EnsureSuccessStatusCode();
     }
