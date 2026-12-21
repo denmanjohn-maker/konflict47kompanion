@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.RateLimiting;
 using Kompanion.Core.Contracts;
 using Kompanion.Data;
 using Kompanion.Data.Accounts;
@@ -18,6 +19,11 @@ public static class AccountEndpoints
     private const string OwnerPolicy = "Owner";
     private const string OwnerClaim = "owner";
     private const string PasswordLimit = "Passwords";
+
+    /// <summary>The setting that closes registration to everyone without an invite.</summary>
+    public const string InviteOnlySetting = "INVITE_ONLY";
+
+    public static bool IsOpenRegistration(this IConfiguration configuration) => !configuration.GetValue(InviteOnlySetting, false);
 
     public static void AddAccounts(this WebApplicationBuilder builder)
     {
@@ -55,6 +61,8 @@ public static class AccountEndpoints
 
         // How soon a removed player loses access.
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+        services.AddSingleton<OpenRegistrations>();
 
         services.AddAuthorizationBuilder().AddPolicy(OwnerPolicy, policy => policy.RequireClaim(OwnerClaim));
 
@@ -113,13 +121,15 @@ public static class AccountEndpoints
     }
 
     private static async Task<Results<Ok<AccountResponse>, ProblemHttpResult>> RegisterAsync(
-        RegisterRequest request, KompanionDbContext db, SignInManager<Player> signIn, IConfiguration configuration, CancellationToken cancellationToken)
+        RegisterRequest request, KompanionDbContext db, SignInManager<Player> signIn, IConfiguration configuration, OpenRegistrations open,
+        CancellationToken cancellationToken)
     {
         // The invite and the account succeed or fail together: a rejected password must not use up the invite.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         var isOwner = IsOwnerCode(request.InviteCode, configuration["OWNER_CODE"]) && !await db.Users.AnyAsync(cancellationToken);
-        if (!isOwner)
+        var isOpen = !isOwner && string.IsNullOrEmpty(request.InviteCode) && configuration.IsOpenRegistration();
+        if (!isOwner && !isOpen)
         {
             var hash = Invite.Hash(request.InviteCode);
             var used = await db.Invites.Where(i => i.CodeHash == hash && i.ExpiresAt > DateTimeOffset.UtcNow).ExecuteDeleteAsync(cancellationToken);
@@ -136,6 +146,12 @@ public static class AccountEndpoints
             // The email is also the user name, so leave out the errors that repeat it as one.
             var errors = result.Errors.Where(e => !e.Code.Contains("UserName")).Select(e => e.Description).ToList();
             return Problem(StatusCodes.Status400BadRequest, errors.Count > 0 ? string.Join(' ', errors) : "That email cannot be used.");
+        }
+
+        // Counted last, so that only accounts which are really created use up the hour's allowance.
+        if (isOpen && !open.TryTake())
+        {
+            return Problem(StatusCodes.Status429TooManyRequests, "Too many accounts have been created in the last hour. Try again later.");
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -169,6 +185,30 @@ public static class AccountEndpoints
     }
 
     private static ProblemHttpResult Problem(int status, string detail) => TypedResults.Problem(detail, statusCode: status);
+
+    /// <summary>
+    /// A ceiling on accounts created without an invite, for the whole app: nothing checks that an email is real,
+    /// so this is what stops a script from filling the database.
+    /// </summary>
+    public sealed class OpenRegistrations : IDisposable
+    {
+        public const int PerHour = 30;
+
+        private readonly FixedWindowRateLimiter limiter = new(new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = PerHour,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0,
+        });
+
+        public bool TryTake()
+        {
+            using var lease = limiter.AttemptAcquire();
+            return lease.IsAcquired;
+        }
+
+        public void Dispose() => limiter.Dispose();
+    }
 
     private sealed class PlayerClaimsFactory(UserManager<Player> users, IOptions<IdentityOptions> options)
         : UserClaimsPrincipalFactory<Player>(users, options)

@@ -1,0 +1,44 @@
+name: Project page
+
+# Publishes site/ to GitHub Pages. In the repository's settings, Pages must have "GitHub Actions" as its source.
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - src/Kompanion.Client/wwwroot/favicon.svg
+      - src/Kompanion.Client/wwwroot/fonts/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The page uses the app's own lettering and icon, so there is one copy of each.
+      - name: Add the app's font and icon
+        run: |
+          mkdir -p site/fonts
+          cp src/Kompanion.Client/wwwroot/fonts/* site/fonts/
+          cp src/Kompanion.Client/wwwroot/favicon.svg site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

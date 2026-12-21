@@ -2,9 +2,9 @@
 
 A web companion for the tabletop game Konflikt '47. Its main job will be to remind players, turn by turn, which rules apply to the unit they are activating. Around that: an army list builder, an in-game tracker, a rules reference and a campaign log.
 
-**Status:** signed-in players can browse the units of all five armies, and track a game with reminders of the rules that matter for each unit. They can build army lists, play them, and log the results in campaigns. See [how reminders work](docs/REMINDERS.md). See the [plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md).
+**Status:** anyone can create a free account at <https://konflikt47kompanion.net>. Signed-in players can browse the units of all five armies, and track a game with reminders of the rules that matter for each unit. They can build army lists, play them, and log the results in campaigns. See [how reminders work](docs/REMINDERS.md). See the [plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md).
 
-The official rules and army lists are free at <https://www.konflikt47.com/rift>.
+The official rules and army lists are free at <https://www.konflikt47.com/rift>. The project page is at <https://denmanjohn-maker.github.io/konflict47kompanion/>.
 
 ## Run it
 
@@ -40,9 +40,13 @@ dotnet run --project src/Kompanion.Importer -- usa
 
 ## Accounts
 
-Accounts are by invitation. To create the owner, set `OWNER_CODE` to a long random value, open `/register` and use it as the invite code. The owner can then invite and remove people on the Players page.
+Anyone can create an account at `/register`, with an email and a password. The email is not checked, and at most 30 accounts an hour can be created this way. Unit data is still only served to signed-in players (see [the importer](docs/IMPORTER.md)).
 
-There is no password reset. If a player forgets theirs, the owner removes the account and sends a new invite.
+To create the owner, set `OWNER_CODE` to a long random value and open `/register#` followed by that value. The owner can remove people on the Players page, and can send invite links, which work whatever the setting below says.
+
+To close registration to everyone without an invite link, set `INVITE_ONLY` to `true`.
+
+There is no password reset. If a player forgets theirs, the owner removes the account and the player creates it again.
 
 ## Addresses
 
@@ -58,6 +62,7 @@ There is no password reset. If a player forgets theirs, the owner removes the ac
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | Postgres address. Without it the app runs with no database. |
+| `INVITE_ONLY` | Set to `true` so that only people with an invite link can create an account. |
 | `MigrateOnStartup` | Set to `false` to stop the app updating the database schema when it starts. |
 | `OWNER_CODE` | Invite code for the very first account, which becomes the owner. It does nothing once an account exists. |
 | `PORT` | Port to listen on. Railway sets it; the container uses 8080 otherwise. |
@@ -70,6 +75,10 @@ There is no password reset. If a player forgets theirs, the owner removes the ac
 4. Under Settings → Networking, generate a domain, or add a custom one as described in [DNS](docs/DNS.md).
 
 Every pull request and every change to `main` is tested and built on GitHub (see `.github/workflows/checks.yml`). Railway waits for those checks and only deploys `main` if they pass.
+
+## Project page
+
+`site/` is the project page, published to GitHub Pages by `.github/workflows/pages.yml` whenever it changes on `main`. In the repository's settings, Pages must have "GitHub Actions" as its source.
 
 ## Rights
 

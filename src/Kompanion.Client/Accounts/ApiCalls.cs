@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Kompanion.Core.Contracts;
 
 namespace Kompanion.Client.Accounts;
 
@@ -34,6 +35,19 @@ public static class ApiCalls
         catch (Exception e) when (e is HttpRequestException or JsonException)
         {
             return "Could not reach the Kompanion. Check your connection and try again.";
+        }
+    }
+
+    /// <returns>Null when the Kompanion did not answer.</returns>
+    public static async Task<StatusResponse?> GetStatusAsync(this HttpClient http)
+    {
+        try
+        {
+            return await http.GetFromJsonAsync<StatusResponse>("api/status");
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return null;
         }
     }
 

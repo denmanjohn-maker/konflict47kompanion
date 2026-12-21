@@ -18,7 +18,9 @@ public static class StatusEndpoint
                 Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "unknown",
                 configuration["RAILWAY_GIT_COMMIT_SHA"] is { Length: >= 7 } sha ? sha[..7] : null,
                 environment.EnvironmentName,
-                await GetDatabaseStatusAsync(services.GetService<KompanionDbContext>(), cancellationToken)))
+                await GetDatabaseStatusAsync(services.GetService<KompanionDbContext>(), cancellationToken),
+                // Without a database there are no accounts at all.
+                services.GetService<KompanionDbContext>() is not null && configuration.IsOpenRegistration()))
             .WithName("GetStatus");
 
     private static async Task<DatabaseStatus> GetDatabaseStatusAsync(KompanionDbContext? db, CancellationToken cancellationToken)

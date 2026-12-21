@@ -1,6 +1,7 @@
 @page "/sign-in"
 @inject AccountState Account
 @inject NavigationManager Navigation
+@inject HttpClient Http
 
 <PageTitle>Sign in – Konflikt '47 Kompanion</PageTitle>
 
@@ -21,7 +22,14 @@
     <button type="submit" class="btn btn-accent" disabled="@busy">Sign in</button>
 </form>
 
-<p class="mt-4 text-body-secondary">Accounts are by invitation. If you have an invite link, open it to create yours.</p>
+@if (open)
+{
+    <p class="mt-4 text-body-secondary">No account yet? <a href="register">Create one</a>. It is free.</p>
+}
+else
+{
+    <p class="mt-4 text-body-secondary">Accounts are by invitation. If you have an invite link, open it to create yours.</p>
+}
 
 @code {
     [SupplyParameterFromQuery]
@@ -31,6 +39,9 @@
     private string password = "";
     private string? error;
     private bool busy;
+    private bool open;
+
+    protected override async Task OnInitializedAsync() => open = await Http.GetStatusAsync() is { OpenRegistration: true };
 
     private async Task SubmitAsync()
     {

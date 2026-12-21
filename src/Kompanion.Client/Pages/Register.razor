@@ -1,6 +1,7 @@
 @page "/register"
 @inject AccountState Account
 @inject NavigationManager Navigation
+@inject HttpClient Http
 
 <PageTitle>Create your account – Konflikt '47 Kompanion</PageTitle>
 
@@ -9,10 +10,13 @@
 <h1>Create your account</h1>
 
 <form class="account-form" @onsubmit="SubmitAsync">
-    <div>
-        <label class="form-label" for="code">Invite code</label>
-        <input id="code" class="form-control" autocomplete="off" autocapitalize="off" spellcheck="false" required @bind="code" />
-    </div>
+    @if (needsCode)
+    {
+        <div>
+            <label class="form-label" for="code">Invite code</label>
+            <input id="code" class="form-control" autocomplete="off" autocapitalize="off" spellcheck="false" required @bind="code" />
+        </div>
+    }
     <div>
         <label class="form-label" for="email">Email</label>
         <input id="email" type="email" class="form-control" autocomplete="username" required @bind="email" />
@@ -27,6 +31,8 @@
     <button type="submit" class="btn btn-accent" disabled="@busy">Create account</button>
 </form>
 
+<p class="mt-4 text-body-secondary">Already have an account? <a href="sign-in">Sign in</a>.</p>
+
 @code {
     private string code = "";
     private string email = "";
@@ -34,8 +40,19 @@
     private string? error;
     private bool busy;
 
+    // Asked for until the app says that anyone may register, and always when the link brought a code.
+    private bool needsCode = true;
+
     // The code is after the # because browsers do not send that part to the server, so it stays out of logs.
     protected override void OnInitialized() => code = Uri.UnescapeDataString(new Uri(Navigation.Uri).Fragment.TrimStart('#'));
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (code.Length == 0 && await Http.GetStatusAsync() is { OpenRegistration: true })
+        {
+            needsCode = false;
+        }
+    }
 
     private async Task SubmitAsync()
     {

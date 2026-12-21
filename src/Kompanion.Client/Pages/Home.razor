@@ -16,7 +16,15 @@
                     <a class="btn btn-accent btn-lg" href="play">@(Games.Game is { Units.Count: > 0 } game ? $"Carry on with turn {game.Turn}" : "Start a game")</a>
                 </Authorized>
                 <NotAuthorized>
-                    <a class="btn btn-accent btn-lg" href="sign-in">Sign in</a>
+                    @if (status is { OpenRegistration: true })
+                    {
+                        <a class="btn btn-accent btn-lg" href="register">Create a free account</a>
+                        <a class="btn btn-outline-light btn-lg" href="sign-in">Sign in</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-accent btn-lg" href="sign-in">Sign in</a>
+                    }
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -52,13 +60,7 @@
     protected override async Task OnInitializedAsync()
     {
         await Games.LoadAsync();
-        try
-        {
-            status = await Http.GetFromJsonAsync<StatusResponse>("api/status");
-        }
-        catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException)
-        {
-            failed = true;
-        }
+        status = await Http.GetStatusAsync();
+        failed = status is null;
     }
 }
