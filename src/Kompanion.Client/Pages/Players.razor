@@ -10,6 +10,11 @@
 
 <p class="form-error" role="alert">@error</p>
 
+@if (open)
+{
+    <p class="text-body-secondary">Anyone can create an account. Set <code>INVITE_ONLY</code> to <code>true</code> to go back to invitations. An invite link still works either way.</p>
+}
+
 <form class="invite-form" @onsubmit="CreateAsync">
     <div class="flex-grow-1">
         <label class="form-label" for="for">Invite a player</label>
@@ -79,9 +84,11 @@
     private bool copied;
     private string? removing;
     private string? error;
+    private bool open;
 
     protected override async Task OnInitializedAsync()
     {
+        open = await Http.GetStatusAsync() is { OpenRegistration: true };
         (invites, error) = await Http.SendAsync<List<InviteResponse>>(HttpMethod.Get, "api/invites");
         if (error is null)
         {

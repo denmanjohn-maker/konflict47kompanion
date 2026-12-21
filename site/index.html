@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konflikt '47 Kompanion</title>
+<meta name="description" content="A free web companion for the tabletop game Konflikt '47. Give a unit its order and see the rules that apply right then.">
+<meta property="og:title" content="Konflikt '47 Kompanion">
+<meta property="og:description" content="The rules that matter, when they matter. A free web companion for Konflikt '47.">
+<meta property="og:image" content="https://denmanjohn-maker.github.io/konflict47kompanion/scene.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="fonts/big-shoulders-stencil.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* The app's own look: dark field kit, stencil lettering, one teal accent. One column, left-aligned. */
+@font-face {
+    font-family: "Big Shoulders Stencil";
+    src: url("fonts/big-shoulders-stencil.woff2") format("woff2");
+    font-weight: 800;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: dark;
+    --bg: #15191a;
+    --deep: #0e1415;
+    --surface: #1e2425;
+    --line: #343c3d;
+    --text: #e3e6e2;
+    --muted: #a3aba8;
+    --accent: #5fd0c0;
+    --accent-ink: #0e1415;
+    --display: "Big Shoulders Stencil", Impact, "Arial Narrow", sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1.0625rem/1.6 var(--body);
+}
+
+a { color: var(--accent); }
+a:hover { color: #8ce3d7; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+.wrap {
+    width: min(100% - 2rem, 68rem);
+    margin-inline: auto;
+}
+
+.stencil, h1, h2 {
+    font-family: var(--display);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+}
+
+header.top {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+
+header.top .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.6rem;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text);
+    font-size: 1.375rem;
+    text-decoration: none;
+}
+
+header.top nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+}
+
+header.top nav a {
+    color: var(--text);
+    text-decoration: none;
+    padding-block: 0.25rem;
+}
+
+header.top nav a:hover { color: var(--accent); }
+
+.hero {
+    position: relative;
+    /* The scene keeps its shape along the bottom edge; narrow screens crop its left, where nothing happens. */
+    --scene-height: calc(max(100vw, 58rem) * 0.431);
+    background:
+        linear-gradient(var(--deep), transparent 40%) bottom / 100% var(--scene-height) no-repeat,
+        var(--deep) url("scene.jpg") right bottom / auto var(--scene-height) no-repeat;
+    overflow: hidden;
+}
+
+.hero .wrap {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(13rem, 15vw, 15rem);
+    text-shadow: 0 2px 14px rgb(14 20 21 / 0.7);
+}
+
+/* Below this width the scene is cropped, not shrunk, so the text has to end above its figures. */
+@media (max-width: 58rem) {
+    .hero .wrap { padding-bottom: 19rem; }
+}
+
+h1 {
+    margin: 0;
+    font-size: clamp(3.25rem, 8.5vw, 7rem);
+    line-height: 0.88;
+}
+
+h1 span { display: block; }
+h1 em { font-style: normal; color: var(--accent); }
+
+.tagline {
+    max-width: 20ch;
+    margin: 1rem 0 0;
+    font-size: clamp(1.375rem, 2.6vw, 2rem);
+    line-height: 1.05;
+}
+
+.lead {
+    max-width: 32ch;
+    margin: 1rem 0 1.5rem;
+    font-size: 1.25rem;
+    line-height: 1.45;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.btn {
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--text);
+    border-radius: 0.5rem;
+    color: var(--text);
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-decoration: none;
+    text-shadow: none;
+}
+
+.btn:hover { background: var(--text); color: var(--deep); }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.main:hover { background: #8ce3d7; border-color: #8ce3d7; color: var(--accent-ink); }
+
+section { padding-block: clamp(2.5rem, 6vw, 4rem); }
+section + section { border-top: 1px solid var(--line); }
+
+h2 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(1.875rem, 4vw, 2.75rem);
+    line-height: 1;
+}
+
+p { max-width: 65ch; margin: 0 0 1rem; }
+.muted { color: var(--muted); }
+
+.ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 0.5rem 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ways li {
+    display: flex;
+    gap: 1rem;
+    padding-block: 0.75rem;
+}
+
+.ways svg {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ways strong { display: block; font-size: 1.25rem; }
+
+.turn {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1.5rem 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.turn li { counter-increment: step; }
+
+.turn li::before {
+    content: counter(step);
+    display: block;
+    color: var(--accent);
+    font: 800 2.5rem/1 var(--display);
+}
+
+.turn strong { display: block; margin-block: 0.25rem; font-size: 1.125rem; }
+
+.armies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+}
+
+.armies li {
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.25rem;
+    background: var(--surface);
+    font: 800 1.125rem/1.4 var(--display);
+    letter-spacing: 0.03em;
+}
+
+.cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2rem 3rem;
+}
+
+.cols h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
+.cols ul { margin: 0; padding-left: 1.2rem; }
+.cols li { margin-bottom: 0.35rem; }
+
+pre {
+    max-width: 100%;
+    margin: 0 0 1rem;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--deep);
+    font: 0.9375rem/1.5 var(--mono);
+}
+
+code { font-family: var(--mono); font-size: 0.9375em; }
+
+footer {
+    border-top: 1px solid var(--line);
+    padding-block: 1.5rem 2.5rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+}
+
+footer p { margin-bottom: 0.5rem; }
+</style>
+</head>
+<body>
+
+<header class="top">
+    <div class="wrap">
+        <a class="brand stencil" href="https://konflikt47kompanion.net"><img src="favicon.svg" alt="" width="28" height="28"> K47 Kompanion</a>
+        <nav aria-label="Main">
+            <a href="#what">What it does</a>
+            <a href="#status">Status</a>
+            <a href="#run">Run it yourself</a>
+            <a href="https://github.com/denmanjohn-maker/konflict47kompanion">GitHub</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <div class="hero">
+        <div class="wrap">
+            <h1><span>Konflikt <em>'47</em></span> <span>Kompanion</span></h1>
+            <p class="tagline stencil">The rules that matter, when they matter</p>
+            <p class="lead">Give a unit its order and see what applies right then: its pins, its Rift Dice, and the special rules you would have forgotten.</p>
+            <div class="actions">
+                <a class="btn main" href="https://konflikt47kompanion.net/register">Create a free account</a>
+                <a class="btn" href="https://konflikt47kompanion.net">Open the Kompanion</a>
+            </div>
+        </div>
+    </div>
+
+    <section id="what">
+        <div class="wrap">
+            <h2>What it does</h2>
+            <p>Konflikt '47 asks you to remember a lot: orders, pins and morale, plus the special rules of every unit on the table. The Kompanion keeps track and tells you which of them count for the unit in your hand. It runs in the browser on a phone, tablet or laptop.</p>
+            <ul class="ways">
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+                    <span><strong>Play</strong>Track both sides' orders, pins, casualties and Rift Dice through all seven turns, with reminders for each unit.</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>
+                    <span><strong>Lists</strong>Build an army with options, limits and points worked out as you go. Print it, or play it.</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16c0-7 4-11 9-11s9 4 9 11M1.5 16h21M8 16v3.5h8V16"/></svg>
+                    <span><strong>Units</strong>Look up stats, weapons and options for every unit in all five armies.</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2.5-2-5.5-2.5-9-2v14c3.5-.5 6.5 0 9 2 2.5-2 5.5-2.5 9-2V4c-3.5-.5-6.5 0-9 2zM12 6v14"/></svg>
+                    <span><strong>Rules</strong>Search every reminder and see which page of the official documents it comes from.</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>
+                    <span><strong>Campaigns</strong>Log your games and keep a record of each campaign. A finished game fills in its own log entry.</span>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="turn">
+        <div class="wrap">
+            <h2>At the table</h2>
+            <ol class="turn">
+                <li><strong>Start from a list</strong>Pick the army lists for both sides. Every unit arrives with its weapons, options and special rules.</li>
+                <li><strong>Draw a die, pick a unit</strong>Each order says what it would do before you give it: Fire, Advance, Run, Ambush, Rally or Down.</li>
+                <li><strong>Read what applies</strong>The reminders for that unit, in that state, with that order. Fire and Advance are walked through step by step, with the weapon's numbers.</li>
+                <li><strong>Finish and log</strong>When the game ends, the log is filled in with both armies, the turn, and what each side lost.</li>
+            </ol>
+        </div>
+    </section>
+
+    <section id="status">
+        <div class="wrap">
+            <h2>Status</h2>
+            <ul class="armies" aria-label="Armies covered">
+                <li>Axis</li>
+                <li>British Commonwealth</li>
+                <li>Empire of Japan</li>
+                <li>Soviet Bloc</li>
+                <li>United States</li>
+            </ul>
+            <div class="cols">
+                <div>
+                    <h3>Working now</h3>
+                    <ul>
+                        <li>Unit entries for all five armies</li>
+                        <li>Reminders for every special rule, including those only the rulebook explains</li>
+                        <li>Army list builder with options, limits and points</li>
+                        <li>In-game tracker for both sides, saved to your account</li>
+                        <li>Rules quick reference, game log and campaigns</li>
+                        <li>Step-by-step guide for Fire, Advance and a sprung Ambush</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Still to come</h3>
+                    <ul>
+                        <li>Run, assault and Close Quarters as steps</li>
+                        <li>Shooting at vehicles, with their damage results</li>
+                        <li>Which units each platoon needs or allows</li>
+                        <li>A second device for your opponent</li>
+                        <li>Sharing a campaign between players</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="muted" style="margin-top:1.5rem">The full list is in the <a href="https://github.com/denmanjohn-maker/konflict47kompanion/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+        </div>
+    </section>
+
+    <section id="run">
+        <div class="wrap">
+            <h2>Run it yourself</h2>
+            <p>The Kompanion is a .NET 11 app: an ASP.NET Core API that serves a Blazor WebAssembly client, with PostgreSQL behind it. With Docker:</p>
+            <pre><code>git clone https://github.com/denmanjohn-maker/konflict47kompanion.git
+cd konflict47kompanion
+docker compose up --build</code></pre>
+            <p>Then open <code>http://localhost:8080</code>. Unit data is not in the repository. An importer reads it from the official army lists, which you download yourself. The <a href="https://github.com/denmanjohn-maker/konflict47kompanion#readme">README</a> has the details.</p>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="wrap">
+        <p>Unofficial fan project, not affiliated with or endorsed by Warlord Games. Konflikt '47 and its rules are the property of Warlord Games.</p>
+        <p>The official rules and army lists are free at <a href="https://www.konflikt47.com/rift">konflikt47.com/rift</a>. The scene above was drawn for this site.</p>
+    </div>
+</footer>
+
+</body>
+</html>

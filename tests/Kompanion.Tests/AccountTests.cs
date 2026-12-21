@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Kompanion.Api;
 using Kompanion.Core.Catalog;
 using Kompanion.Core.Contracts;
 using Kompanion.Data.Accounts;
@@ -46,10 +47,53 @@ public class AccountTests : AppWithDatabase
             await db.SaveChangesAsync();
         });
 
-        foreach (var code in new[] { cancelled.Code, "old", "invented", "" })
+        foreach (var code in new[] { cancelled.Code, "old", "invented" })
         {
             Assert.Equal(HttpStatusCode.BadRequest, (await RegisterAsync(App.CreateClient(), "sam@example.com", code)).StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task Anyone_can_register_without_an_invite()
+    {
+        await OwnerAsync();
+        Assert.True((await App.CreateClient().GetFromJsonAsync<StatusResponse>("/api/status"))!.OpenRegistration);
+
+        var sam = App.CreateClient();
+        (await RegisterAsync(sam, "sam@example.com", "")).EnsureSuccessStatusCode();
+        Assert.Equal(new AccountResponse("sam@example.com", false), await sam.GetFromJsonAsync<AccountResponse>("/api/account"));
+        (await sam.GetAsync("/api/army-lists")).EnsureSuccessStatusCode();
+
+        // The same email cannot be taken twice.
+        Assert.Equal(HttpStatusCode.BadRequest, (await RegisterAsync(App.CreateClient(), "sam@example.com", "")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Open_registration_stops_after_the_hourly_allowance()
+    {
+        for (var i = 0; i < AccountEndpoints.OpenRegistrations.PerHour; i++)
+        {
+            (await RegisterAsync(App.CreateClient(), $"player{i}@example.com", "")).EnsureSuccessStatusCode();
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await RegisterAsync(App.CreateClient(), "late@example.com", "")).StatusCode);
+
+        // The refused account was not created, and an invite still works.
+        var owner = await OwnerAsync();
+        Assert.DoesNotContain((await owner.GetFromJsonAsync<List<PlayerResponse>>("/api/players"))!, p => p.Email == "late@example.com");
+        (await RegisterAsync(App.CreateClient(), "late@example.com", (await InviteAsync(owner)).Code)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task Invite_only_refuses_registration_without_an_invite()
+    {
+        using var closed = App.WithWebHostBuilder(host => host.UseSetting(AccountEndpoints.InviteOnlySetting, "true"));
+        var owner = closed.CreateClient();
+        (await RegisterAsync(owner, "owner@example.com", OwnerCode)).EnsureSuccessStatusCode();
+        Assert.False((await closed.CreateClient().GetFromJsonAsync<StatusResponse>("/api/status"))!.OpenRegistration);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await RegisterAsync(closed.CreateClient(), "sam@example.com", "")).StatusCode);
+        (await RegisterAsync(closed.CreateClient(), "sam@example.com", (await InviteAsync(owner)).Code)).EnsureSuccessStatusCode();
     }
 
     [Fact]
