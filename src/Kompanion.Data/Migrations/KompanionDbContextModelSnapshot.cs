@@ -16,7 +16,7 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219005619_AddWeapons";
+    public override string LastMigrationId => "20261224231246_AddUnitPictures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -381,6 +381,41 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ArmyLists");
             });
 
+        modelBuilder.Entity("Kompanion.Data.Catalog.StoredPicture", b =>
+            {
+                b.Property<string>("ArmyListId")
+                    .HasColumnType("text");
+
+                b.Property<string>("UnitId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Credit")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<byte[]>("Full")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<int>("Height")
+                    .HasColumnType("integer");
+
+                b.Property<byte[]>("Thumbnail")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<string>("Version")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("Width")
+                    .HasColumnType("integer");
+
+                b.HasKey("ArmyListId", "UnitId");
+
+                b.ToTable("Pictures");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
             {
                 var id = b.Property<int>("Id")
@@ -507,6 +542,15 @@ partial class KompanionDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Kompanion.Data.Accounts.Player", null)
                     .WithOne()
                     .HasForeignKey("Kompanion.Data.Accounts.PlayerGame", "PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Kompanion.Data.Catalog.StoredPicture", b =>
+            {
+                b.HasOne("Kompanion.Core.Catalog.Unit", null)
+                    .WithOne()
+                    .HasForeignKey("Kompanion.Data.Catalog.StoredPicture", "ArmyListId", "UnitId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

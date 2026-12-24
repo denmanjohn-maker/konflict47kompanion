@@ -1,7 +1,9 @@
 namespace Kompanion.Core.Catalog;
 
 /// <summary>The extracted form of one army list PDF. Holds game data and page references, never rules or background prose.</summary>
-public record ArmyList(string Id, string Faction, SourceDocument Source, IReadOnlyList<Unit> Units);
+/// <param name="Pictures">By unit id. Added by the API; not part of what is extracted.</param>
+public record ArmyList(
+    string Id, string Faction, SourceDocument Source, IReadOnlyList<Unit> Units, IReadOnlyDictionary<string, UnitPicture>? Pictures = null);
 
 public record SourceDocument(string Url, string Edition, string Sha256);
 

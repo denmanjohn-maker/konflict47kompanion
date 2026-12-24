@@ -93,4 +93,34 @@ public static class CatalogLoader
         await db.SaveChangesAsync(cancellationToken);
         return changes;
     }
+
+    /// <summary>Makes one army list's pictures match the ones given. Units without one lose theirs.</summary>
+    public static async Task<CatalogChanges> LoadPicturesAsync(
+        KompanionDbContext db, string armyListId, IReadOnlyList<StoredPicture> pictures, CancellationToken cancellationToken = default)
+    {
+        var existing = await db.Pictures.Where(p => p.ArmyListId == armyListId).ToDictionaryAsync(p => p.UnitId, cancellationToken);
+        foreach (var picture in pictures)
+        {
+            if (existing.Remove(picture.UnitId, out var current))
+            {
+                db.Entry(current).CurrentValues.SetValues(picture);
+            }
+            else
+            {
+                db.Pictures.Add(picture);
+            }
+        }
+
+        db.Pictures.RemoveRange(existing.Values);
+
+        db.ChangeTracker.DetectChanges();
+        var entries = db.ChangeTracker.Entries<StoredPicture>().ToList();
+        var changes = new CatalogChanges(
+            entries.Count(e => e.State == EntityState.Added),
+            entries.Count(e => e.State == EntityState.Modified),
+            existing.Keys.Order().ToList());
+
+        await db.SaveChangesAsync(cancellationToken);
+        return changes;
+    }
 }

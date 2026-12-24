@@ -63,6 +63,38 @@ public class CatalogLoaderTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Pictures_match_what_was_loaded_and_go_with_their_unit()
+    {
+        static StoredPicture Picture(string army, string unit, string version = "one") => new()
+        {
+            ArmyListId = army, UnitId = unit, Full = [1, 2], Thumbnail = [1], Width = 20, Height = 10, Version = version, Credit = "By Sam",
+        };
+
+        async Task<CatalogChanges> LoadPicturesAsync(string army, params StoredPicture[] pictures)
+        {
+            await using var loading = Open();
+            return await CatalogLoader.LoadPicturesAsync(loading, army, pictures);
+        }
+
+        await LoadAsync(List("other", "First", Badger("a")));
+        await LoadAsync(List("beasts", "First", Badger("a"), Badger("b"), Badger("c")));
+        await LoadPicturesAsync("other", Picture("other", "a"));
+
+        var first = await LoadPicturesAsync("beasts", Picture("beasts", "a"), Picture("beasts", "b"));
+        Assert.Equal((2, 0, 0), (first.Added, first.Updated, first.Removed.Count));
+
+        var second = await LoadPicturesAsync("beasts", Picture("beasts", "b", version: "two"), Picture("beasts", "c"));
+        Assert.Equal((1, 1), (second.Added, second.Updated));
+        Assert.Equal(["a"], second.Removed);
+
+        // A new edition keeps the pictures of the units that are still in it.
+        await LoadAsync(List("beasts", "Second", Badger("a"), Badger("b", points: 55)));
+
+        await using var db = Open();
+        Assert.Equal(["beasts b two", "other a one"], await db.Pictures.OrderBy(p => p.ArmyListId).Select(p => p.ArmyListId + " " + p.UnitId + " " + p.Version).ToListAsync());
+    }
+
+    [Fact]
     public async Task Weapons_are_added_changed_and_removed_to_match_the_charts()
     {
         static Weapon Row(string id, string shots = "1") => new(id, "Natural Weapons", id, null, "6\"", shots, "–", "", false, 300);

@@ -63,6 +63,7 @@ else
                 {
                     <li @key="unit.Id">
                         <a href="units/@list.Id/@unit.Id">
+                            <UnitImage Army="list" Unit="unit" />
                             <span class="unit-row-name">@unit.Name</span>
                             <span class="unit-row-type">@unit.UnitType</span>
                             <span class="unit-row-points">@Points(unit)</span>

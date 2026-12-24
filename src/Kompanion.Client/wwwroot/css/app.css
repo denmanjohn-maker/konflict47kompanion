@@ -228,6 +228,50 @@ main h1,
     font-variant-numeric: tabular-nums;
 }
 
+/* Pictures of units. The rows below only make room for one when the army has some. */
+.unit-thumb {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.25rem;
+    object-fit: cover;
+}
+
+.unit-thumb.none {
+    display: grid;
+    place-items: center;
+    background: var(--k47-surface);
+    color: var(--army);
+}
+
+.unit-rows a:has(> .unit-thumb) {
+    grid-template-columns: 3rem minmax(0, 3fr) minmax(0, 2fr) 7rem;
+}
+
+.unit-image {
+    width: fit-content;
+    margin: 0 0 1.5rem;
+}
+
+.unit-image img {
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    max-height: 22rem;
+    border-radius: 0.25rem;
+}
+
+/* In a game the orders matter more, so they stay in reach. */
+.play-detail .unit-image img {
+    max-height: 12rem;
+}
+
+.unit-image figcaption {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
+}
+
 /* The numbers a player looks up mid-turn, sized to read from across a table. */
 .stat-table {
     margin: 1rem 0 2rem;
@@ -579,6 +623,22 @@ main h1 {
     grid-column: 2;
     font-size: 1.125rem;
     font-weight: 600;
+}
+
+.force-entry-head:has(> .unit-thumb) {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+}
+
+.force-entry-head > .unit-thumb {
+    grid-row: 1 / span 2;
+}
+
+.force-entry-head:has(> .unit-thumb) .unit-facts {
+    grid-column: 2;
+}
+
+.force-entry-head:has(> .unit-thumb) .unit-row-points {
+    grid-column: 3;
 }
 
 .force-entry-head:hover .unit-row-name {
@@ -1557,9 +1617,21 @@ input[type="date"] {
         grid-template-columns: minmax(0, 1fr) auto;
     }
 
+    .unit-rows a:has(> .unit-thumb) {
+        grid-template-columns: 3rem minmax(0, 1fr) auto;
+    }
+
+    .unit-rows .unit-thumb {
+        grid-row: 1 / span 2;
+    }
+
     .unit-row-type {
         grid-row: 2;
         font-size: 0.875rem;
+    }
+
+    .unit-thumb ~ .unit-row-type {
+        grid-column: 2;
     }
 
     .stat-table {

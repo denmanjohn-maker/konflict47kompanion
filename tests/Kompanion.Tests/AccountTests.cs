@@ -168,6 +168,31 @@ public class AccountTests : AppWithDatabase
     }
 
     [Fact]
+    public async Task Pictures_are_only_served_to_signed_in_players()
+    {
+        var owner = await OwnerAsync();
+        var badger = new Unit("badger", "Badger", 3, "Beasts", null, "Beast", null, null, ["Claw"], [], [], [new Profile("Regular", 5, "4+", 9)], [], null, null, [], [], null, null);
+        await InDatabaseAsync(db => CatalogLoader.LoadAsync(
+            db, new ArmyList("beasts", "Test Beasts", new SourceDocument("https://example.com", "First", "abc"), [badger]), DateTimeOffset.UtcNow));
+        await InDatabaseAsync(db => CatalogLoader.LoadPicturesAsync(db, "beasts", [new StoredPicture
+        {
+            ArmyListId = "beasts", UnitId = "badger", Full = [1, 2, 3], Thumbnail = [4], Width = 20, Height = 10, Version = "abc", Credit = "By Sam",
+        }]));
+
+        const string path = "/api/army-lists/beasts/pictures/badger";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await App.CreateClient().GetAsync(path)).StatusCode);
+
+        var full = await owner.GetAsync(path);
+        Assert.Equal("image/webp", full.Content.Headers.ContentType!.MediaType);
+        Assert.Equal([1, 2, 3], await full.Content.ReadAsByteArrayAsync());
+        Assert.Equal([4], await owner.GetByteArrayAsync(path + "?size=small"));
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/api/army-lists/beasts/pictures/stoat")).StatusCode);
+
+        var list = await owner.GetFromJsonAsync<ArmyList>("/api/army-lists/beasts");
+        Assert.Equal(new UnitPicture("abc", "By Sam", 20, 10), Assert.Single(list!.Pictures!).Value);
+    }
+
+    [Fact]
     public async Task The_sign_in_cookie_is_locked_down_in_production()
     {
         using var production = App.WithWebHostBuilder(host => host.UseEnvironment("Production"));
