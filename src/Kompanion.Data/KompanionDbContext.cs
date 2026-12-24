@@ -19,6 +19,8 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
     /// <summary>The rulebook's Weapons Charts.</summary>
     public DbSet<Weapon> Weapons => Set<Weapon>();
 
+    public DbSet<StoredPicture> Pictures => Set<StoredPicture>();
+
     public DbSet<Invite> Invites => Set<Invite>();
 
     public DbSet<PlayerGame> Games => Set<PlayerGame>();
@@ -84,6 +86,12 @@ public class KompanionDbContext(DbContextOptions<KompanionDbContext> options) : 
             Json(unit.Property(u => u.Rift));
             Json(unit.Property(u => u.Options));
             Json(unit.Property(u => u.Upgrades));
+        });
+
+        modelBuilder.Entity<StoredPicture>(picture =>
+        {
+            picture.HasKey(p => new { p.ArmyListId, p.UnitId });
+            picture.HasOne<Unit>().WithOne().HasForeignKey<StoredPicture>(p => new { p.ArmyListId, p.UnitId });
         });
     }
 

@@ -14,6 +14,11 @@
     }
 </p>
 
+@if (Army is not null)
+{
+    <UnitImage Army="Army" Unit="Unit" Full="true" />
+}
+
 <div class="unit-state">
     <div class="stepper" role="group" aria-label="Pin Markers">
         <span>Pins</span>
@@ -121,6 +126,10 @@ else
 
     [Parameter, EditorRequired]
     public required string ArmyListId { get; set; }
+
+    /// <summary>The unit's own army list, for its picture.</summary>
+    [Parameter]
+    public ArmyList? Army { get; set; }
 
     [Parameter, EditorRequired]
     public required int Turn { get; set; }

@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 // Usage: dotnet run --project src/Kompanion.Importer -- <army list id> [--refresh] [--load]
 //        dotnet run --project src/Kompanion.Importer -- rulebook [--load] [--matches]
+//        dotnet run --project src/Kompanion.Importer -- pictures <army list id> [--load --credit "wording"]
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 {
     WriteIndented = true,
@@ -24,10 +25,15 @@ if (args.Length > 0 && args[0] == "rulebook")
     return await ImportWeaponsAsync();
 }
 
+if (args.Length > 0 && args[0] == "pictures")
+{
+    return await ImportPicturesAsync();
+}
+
 var source = args.Length > 0 ? sources.ArmyLists.FirstOrDefault(s => s.Id == args[0]) : null;
 if (source is null)
 {
-    Console.Error.WriteLine($"Name one army list to import, or rulebook: {string.Join(", ", sources.ArmyLists.Select(s => s.Id))}");
+    Console.Error.WriteLine($"Name one army list to import, or rulebook, or pictures and an army list: {string.Join(", ", sources.ArmyLists.Select(s => s.Id))}");
     return 2;
 }
 
@@ -147,6 +153,64 @@ async Task<int> ImportWeaponsAsync()
     return await InDatabaseAsync(async db =>
     {
         var changes = await CatalogLoader.LoadWeaponsAsync(db, charts.Weapons);
+        Console.WriteLine($"Loaded into the database: {changes.Added} added, {changes.Updated} updated, {changes.Removed.Count} removed.");
+    });
+}
+
+// The pictures are not downloaded: put them in data/pictures/<army list id>, each named after its unit's id.
+async Task<int> ImportPicturesAsync()
+{
+    if (args.Length < 2 || sources.ArmyLists.All(s => s.Id != args[1]))
+    {
+        Console.Error.WriteLine($"Name the army list the pictures are for: {string.Join(", ", sources.ArmyLists.Select(s => s.Id))}");
+        return 2;
+    }
+
+    var id = args[1];
+    var folder = Path.Combine(root, "data", "pictures", id);
+    var extracted = Path.Combine(root, "data", "extracted", id + ".json");
+    if (!File.Exists(extracted))
+    {
+        Console.Error.WriteLine($"Import the {id} army list first.");
+        return 2;
+    }
+
+    if (!Directory.Exists(folder))
+    {
+        Console.Error.WriteLine($"Put the pictures in {Path.GetRelativePath(root, folder)} first.");
+        return 2;
+    }
+
+    // The credit is asked for on every load because the pictures need their owner's permission, which comes with wording to show.
+    var creditAt = Array.IndexOf(args, "--credit") + 1;
+    var credit = creditAt > 0 && creditAt < args.Length && !args[creditAt].StartsWith("--") ? args[creditAt].Trim() : "";
+    var units = JsonSerializer.Deserialize<ArmyList>(File.ReadAllText(extracted), json)!.Units;
+    var read = PictureReader.Read(folder, id, units.Select(u => u.Id).ToHashSet(), credit);
+    Console.WriteLine($"{read.Pictures.Count} of {units.Count} units have a picture.");
+    foreach (var unit in units.ExceptBy(read.Pictures.Select(p => p.UnitId), u => u.Id))
+    {
+        Console.WriteLine($"  no picture: {unit.Id}");
+    }
+
+    foreach (var problem in read.Problems)
+    {
+        Console.WriteLine($"warning: {problem}");
+    }
+
+    if (read.Problems.Count > 0 || !args.Contains("--load"))
+    {
+        return read.Problems.Count > 0 ? 1 : 0;
+    }
+
+    if (credit.Length == 0 && read.Pictures.Count > 0)
+    {
+        Console.Error.WriteLine("Add --credit with the wording the pictures' owner asked for. Only load pictures you have permission to publish.");
+        return 2;
+    }
+
+    return await InDatabaseAsync(async db =>
+    {
+        var changes = await CatalogLoader.LoadPicturesAsync(db, id, read.Pictures);
         Console.WriteLine($"Loaded into the database: {changes.Added} added, {changes.Updated} updated, {changes.Removed.Count} removed.");
     });
 }

@@ -90,6 +90,7 @@ else
                         else
                         {
                             <button type="button" class="force-entry-head" aria-expanded="@(open == entry.Id ? "true" : "false")" @onclick="() => open = open == entry.Id ? null : entry.Id">
+                                <UnitImage Army="army" Unit="unit" />
                                 <span class="unit-row-name">@unit.Name</span>
                                 <span class="unit-facts">@Summary(entry, unit, result)</span>
                                 <span class="unit-row-points">@result.Points pts</span>

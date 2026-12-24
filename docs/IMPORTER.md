@@ -33,6 +33,28 @@ dotnet run --project src/Kompanion.Importer -- rulebook
 
 The same rule applies as for unit data: the numbers are served only to signed-in players and are never committed.
 
+## Pictures of units
+
+The app shows a picture on each unit's page, in the unit list, in the army list builder and while playing, once some are loaded. Until then every page looks as it did without them. Only load pictures whose owner has agreed to it: Warlord Games' are their copyright, and the army lists' "personal use only" does not cover showing them here.
+
+1. Import the army list, so that `data/extracted/<id>.json` is there.
+2. Put the pictures in `data/pictures/<army list id>`, each named after its unit's id, such as `data/pictures/usa/<unit id>.jpg`. They can be `.jpg`, `.png` or `.webp`.
+3. Check them. This lists the ids of the units that have no picture, and any file that does not fit:
+
+   ```bash
+   dotnet run --project src/Kompanion.Importer -- pictures usa
+   ```
+
+4. Load them, with the credit their owner asked for. It is shown under each picture:
+
+   ```bash
+   DATABASE_URL=postgresql://kompanion:kompanion@localhost:5433/kompanion dotnet run --project src/Kompanion.Importer -- pictures usa --load --credit "the agreed wording"
+   ```
+
+Loading makes that army's pictures match the folder, so to withdraw one, take its file out and load again. To withdraw them all, load an empty folder. A browser may keep its own copy for up to a day.
+
+Each picture is saved again in two sizes, which also removes anything hidden in the file, such as where a photo was taken. Like the unit data, pictures are served only to signed-in players and are never committed. A unit that is dropped from a new edition loses its picture.
+
 ## What it extracts
 
 For each unit: points, damage value and morale by quality, movement, standard weapons, profiles of weapons described in the list itself, special rule names, hero statistics, Rift dice and effects, options and upgrades with their costs and limits, and the page number.

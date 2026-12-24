@@ -1,0 +1,37 @@
+@* A unit's picture. While an army has none, nothing is shown and pages look as they did before. *@
+@if (Picture is { } picture)
+{
+    @if (Full)
+    {
+        <figure class="unit-image">
+            <img src="@Address(picture, "")" width="@picture.Width" height="@picture.Height" alt="@Unit.Name" />
+            <figcaption>@picture.Credit</figcaption>
+        </figure>
+    }
+    else
+    {
+        <img class="unit-thumb" src="@Address(picture, "&size=small")" width="48" height="48" alt="" loading="lazy" />
+    }
+}
+else if (!Full && Army.Pictures is { Count: > 0 })
+{
+    @* Keeps the names in line with those of the units that have one. *@
+    <span class="unit-thumb none"><Icon Name="@Unit.Category" /></span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required ArmyList Army { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Unit Unit { get; set; }
+
+    /// <summary>The whole picture with its credit, instead of a thumbnail.</summary>
+    [Parameter]
+    public bool Full { get; set; }
+
+    private UnitPicture? Picture => Army.Pictures?.GetValueOrDefault(Unit.Id);
+
+    private string Address(UnitPicture picture, string size) =>
+        $"api/army-lists/{Uri.EscapeDataString(Army.Id)}/pictures/{Uri.EscapeDataString(Unit.Id)}?v={picture.Version}{size}";
+}

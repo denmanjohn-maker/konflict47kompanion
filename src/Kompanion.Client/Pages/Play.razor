@@ -221,7 +221,7 @@ else
                 @if (Selected is { } current)
                 {
                     <button type="button" class="btn btn-outline-light play-back" @onclick="() => selected = null">All units</button>
-                    <UnitPanel ArmyListId="@Game.ArmyOf(current.Id)" Turn="Game.Turn" Name="@((IsTheirs(current) ? "Their " : "") + NameOf(current))" Unit="UnitOf(current)" State="current"
+                    <UnitPanel ArmyListId="@Game.ArmyOf(current.Id)" Army="@(IsTheirs(current) ? opposing : army)" Turn="Game.Turn" Name="@((IsTheirs(current) ? "Their " : "") + NameOf(current))" Unit="UnitOf(current)" State="current"
                                Targets="TargetsOf(current)" Weapons="weapons" Sprung="sprung.Contains(current.Id)" OnSpring="id => { sprung.Add(id); }" OnChange="ChangeAsync" />
                 }
                 else
