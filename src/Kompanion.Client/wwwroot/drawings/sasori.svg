@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6f6b"/><stop offset="1" stop-color="#c9c19a"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff3dc" stop-opacity=".55"/><stop offset="1" stop-color="#fff3dc" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h400v400H0z"/>
+<circle cx="200" cy="190" r="190" fill="url(#glow)"/>
+<path fill="#6d6a50" d="M0 338l90-8 110 6 100-8 100 8v64H0z"/>
+<ellipse cx="200" cy="354" rx="152" ry="9" fill="#0e1415" opacity=".45"/>
+<g transform="translate(158.6 352.0) scale(1.200)">
+<path d="M-56-58l-22 10 4 48h12l2-36 14-8zM-6-56l-10 12 6 44H2L0-38l8-10zM44-58l18 10 2 48H52l-4-36-12-8z" fill="#56602f" />
+<path d="M-84-52h22v22h-22zM-20-48H2v20h-22zM54-52h22v22H54z" fill="#8a7a35" />
+<path d="M-80-44h14M-80-38h14M-16-41h14M-16-35h14M58-44h14M58-38h14" fill="none" stroke="#3a4020" stroke-width="2" />
+<g fill="#8a7a35"><circle cx="-78" cy="-96" r="13" /><circle cx="-90" cy="-122" r="13" /><circle cx="-88" cy="-150" r="13" /><circle cx="-72" cy="-172" r="13" /><circle cx="-48" cy="-184" r="13" /></g>
+<g fill="#1b1c1a"><circle cx="-78" cy="-96" r="5" /><circle cx="-90" cy="-122" r="5" /><circle cx="-88" cy="-150" r="5" /><circle cx="-72" cy="-172" r="5" /><circle cx="-48" cy="-184" r="5" /></g>
+<path d="M-40-196l24 4-2 16-24-4z" fill="#56602f" />
+<path d="M-22-190l70 10-1 8-70-9z" fill="#6b4a7a" />
+<path d="M-80-70l20-26 90-8 50 14 10 22-14 16H-64z" fill="#56602f" />
+<path d="M-60-96l90-8 50 14-4 8H-66z" fill="#6c7740" />
+<path d="M-30-100l10-18 44-2 16 16z" fill="#3a4020" /><path d="M4-114h18v6H4z" fill="#5fe0d0" />
+<circle cx="-20" cy="-74" r="9" fill="#3a4020" /><circle cx="-20" cy="-74" r="4" fill="#1b1c1a" />
+<path d="M76-78l44 4 6 16-48-2z" fill="#56602f" />
+<path d="M116-92l56 6-10 14-44-2zM118-66l50 10-20 14-32-10z" fill="#8a7a35" />
+<path d="M150-72l10 2-8 6zM150-56l10-2-6 8z" fill="#3a4020" />
+</g>
+</svg>

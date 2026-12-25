@@ -7,7 +7,7 @@
     @foreach (var unit in Army.Units.Where(u => u.Name.Contains(search, StringComparison.OrdinalIgnoreCase)))
     {
         <li @key="unit.Id">
-            <span class="with-icon"><UnitImage Army="Army" Unit="unit" />@if (Army.Pictures is not { Count: > 0 }) { <Icon Name="@unit.Category" /> } @unit.Name</span>
+            <span class="with-icon"><UnitImage Army="Army" Unit="unit" />@if (!UnitImage.ShownFor(Army)) { <Icon Name="@unit.Category" /> } @unit.Name</span>
             <span class="d-flex flex-wrap gap-2">
                 @foreach (var profile in unit.Profiles)
                 {

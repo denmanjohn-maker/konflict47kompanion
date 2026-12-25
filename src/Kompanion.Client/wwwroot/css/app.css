@@ -228,7 +228,7 @@ main h1,
     font-variant-numeric: tabular-nums;
 }
 
-/* Pictures of units. The rows below only make room for one when the army has some. */
+/* Pictures of units. Rows only make room for one when the army has some. */
 .unit-thumb {
     flex: none;
     width: 3rem;
@@ -1098,6 +1098,15 @@ input[type="date"] {
 
     .force-entry {
         break-inside: avoid;
+    }
+
+    .force-entry-head:has(> .unit-thumb) {
+        grid-template-columns: 0 minmax(0, 1fr) auto;
+    }
+
+    .unit-thumb {
+        visibility: hidden;
+        width: 0;
     }
 
     .unit-group {
