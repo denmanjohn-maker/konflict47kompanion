@@ -35,7 +35,7 @@ The same rule applies as for unit data: the numbers are served only to signed-in
 
 ## Pictures of units
 
-The app shows a picture on each unit's page, in the unit list, in the army list builder and while playing, once some are loaded. Until then every page looks as it did without them. Only load pictures whose owner has agreed to it: Warlord Games' are their copyright, and the army lists' "personal use only" does not cover showing them here.
+The app shows a picture on each unit's page, in the unit list, in the army list builder and while playing, once some are loaded. Until then, the units that the home page draws show that drawing, and the rest show their category's icon. A loaded picture takes the place of a drawing. The drawings are the site's own, in `wwwroot/drawings`, and `UnitDrawings` says which units use them. Only load pictures whose owner has agreed to it: Warlord Games' are their copyright, and the army lists' "personal use only" does not cover showing them here.
 
 1. Import the army list, so that `data/extracted/<id>.json` is there.
 2. Put the pictures in `data/pictures/<army list id>`, each named after its unit's id, such as `data/pictures/usa/<unit id>.jpg`. They can be `.jpg`, `.png` or `.webp`.
